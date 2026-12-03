@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -575,4 +575,49 @@ test('policyUnusedDays is an optional company integer from 1 to 3650', () => {
   assert.equal(stateProblem(state({})), null);
   assert.equal(stateProblem(state({ policyUnusedDays: 30 })), null);
   assert.match(stateProblem(defaultProjectState({ policyUnusedDays: 30 })), /policyUnusedDays belongs in company state only/);
+});
+
+// --- T122: two check gaps in the policy rules ---
+
+const UNREADABLE_INDEX = [
+  { name: 'over 64 KiB', write: (clone) => writeFileSync(join(clone, 'index.md'), `- Deploy: [Deploy](ops/deploy.md).\n${'#'.repeat(70 * 1024)}\n`) },
+  { name: 'not UTF-8', write: (clone) => writeFileSync(join(clone, 'index.md'), Buffer.from([0xff, 0xfe, 0x00, 0x41])) },
+];
+
+for (const c of UNREADABLE_INDEX) {
+  test(`policy repo: an index that cannot be read is an error (${c.name})`, t => {
+    const { ws, clone } = policyWorkspace(t);
+    c.write(clone);
+    const issue = checkTree(ws.root).issues.find((i) => i.rule === 'policy-repo/index');
+    assert.ok(issue, 'policy-repo/index');
+    assert.equal(issue.severity, 'error');
+    assert.equal(issue.file, 'index.md');
+    assert.match(issue.message, /cannot be read \(missing, a symlink, over 64 KiB or not UTF-8\)/);
+  });
+}
+
+test('policy repo: a linked index is an error too', t => {
+  const { ws, clone } = policyWorkspace(t);
+  const real = join(clone, 'real-index.md');
+  renameSync(join(clone, 'index.md'), real);
+  try { symlinkSync(real, join(clone, 'index.md'), 'file'); }
+  catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') return t.skip('symlink permission unavailable'); throw e; }
+  const issue = checkTree(ws.root).issues.find((i) => i.rule === 'policy-repo/index');
+  assert.ok(issue, 'policy-repo/index');
+  assert.equal(issue.file, 'index.md');
+});
+
+test('policy unused: a file linked by two index lines is reported once', t => {
+  const index = [
+    '- Create or edit a PR title/body: [PR description](pr/description.md).',
+    '- Deploy: [Deploy](ops/deploy.md).',
+    '- Also deploy: [Deploy again](ops/deploy.md).',
+    '',
+  ].join('\n');
+  const { ws } = policyWorkspace(t, { index, extra: { 'ops/deploy.md': '# Deploy\n' } });
+  mkdirSync(join(ws.root, '.devocd', 'journal'), { recursive: true });
+  writeFileSync(join(ws.root, '.devocd', 'journal', 'hook-stats.json'), `${JSON.stringify({ since: isoDaysAgo(100), events: {}, pointers: {} })}\n`);
+  const issues = checkTree(ws.root).issues.filter((i) => i.rule === 'policy/unused');
+  assert.deepEqual(issues.map((i) => i.line), [2], 'one issue, at the first line that links the file');
+  assert.match(issues[0].message, /ops\/deploy\.md/);
 });
