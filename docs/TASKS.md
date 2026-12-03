@@ -725,7 +725,7 @@ check, T25 inventory polish, T26 detector polish, T43
   **assignee:** —
 - [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
   `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
-  completeness). **Needs:** none. **assignee:** DeepSeek. PR pending. Remaining: T25a below.
+  completeness). **Needs:** none. **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T25a below.
 - [ ] **T25a — (S) `knowledge-inventory`'s printed fingerprint must match the inventory it
   prints.** The command hashes `sourceFingerprint` (a generated-file-filtered snapshot built in
   `refresh.mjs`) and separately prints the unfiltered `inventoryKnowledge`, so the two can
