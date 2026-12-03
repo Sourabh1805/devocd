@@ -734,7 +734,7 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T26 — Detector polish.** The bun lockfile (`bun.lock` and `bun.lockb`), EACCES tolerance,
   the line-anchored TOML inline-table rule and PEP 621 `[project]` /
   `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.
-  **assignee:** DeepSeek. PR pending. Remaining: T26a below.
+  **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T26a below.
 - [ ] **T26a — (S) Detector leftovers: go.mod git requires and a walk-cap marker.**
   `go.mod` only records local-path `replace` lines, and the nested-repository walk stops at 5000
   entries without saying so (the artifact cap has `artifactsTruncated`, the dependency walk has
