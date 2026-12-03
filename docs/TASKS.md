@@ -734,6 +734,7 @@ check, T25 inventory polish, T26 detector polish, T43
   `trace` imports it case-sensitive and `check` case-insensitive on Windows. `check`'s copy is
   gone, so `**/api/CLAUDE.md` no longer matches `legacy-api/CLAUDE.md` in the launch estimate.
   **Needs:** none. **assignee:** DeepSeek. Brief: [T29](briefs/T29.md).
+  PR [#102](https://github.com/Sourabh1805/devocd/pull/102).
 
 ### Stage 8 — Learn from history and map artifact dependencies
 
