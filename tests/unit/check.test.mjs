@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -225,6 +225,33 @@ test('launch counts parents and honours claudeMdExcludes', () => {
   assert.ok(rel.includes('CLAUDE.md'));
   assert.ok(r.launch.notes.join(' ').includes('/context'));
   assert.ok(r.launch.tokens > 0);
+});
+
+test('claudeMdExcludes matches whole folders and braces, so legacy-api is not api', () => {
+  const d = tmp();
+  makeTree(d, {
+    'CLAUDE.md': 'root rule '.repeat(20),
+    'legacy-api/CLAUDE.md': 'legacy rule '.repeat(20),
+    'legacy-api/proj/.devocd/state.json': projectState({ companyRel: '../..' }),
+    'legacy-api/proj/CLAUDE.local.md': block('local'),
+  });
+  const proj = join(d, 'legacy-api', 'proj');
+  const prefix = posix(d) + '/';
+  /** @param {{launch: {files: {path: string}[]}}} r */
+  const mine = (r) => r.launch.files.map((f) => posix(f.path)).filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length)).sort();
+  /** @param {string[]} excludes */
+  const settings = (excludes) => {
+    mkdirSync(join(proj, '.claude'), { recursive: true });
+    writeFileSync(join(proj, '.claude', 'settings.local.json'), JSON.stringify({ claudeMdExcludes: excludes }));
+  };
+
+  settings(['**/api/CLAUDE.md']);
+  const kept = mine(checkTree(proj, {}));
+  assert.ok(kept.includes('legacy-api/CLAUDE.md'), 'legacy-api is not the api folder, so its CLAUDE.md still loads');
+
+  settings([`${prefix}{legacy-api,other}/CLAUDE.md`]);
+  const braced = mine(checkTree(proj, {}));
+  assert.ok(!braced.includes('legacy-api/CLAUDE.md'), 'a brace alternative excludes the folder');
 });
 
 test('AGENTS.md counts when no CLAUDE.md exists at or above', () => {
