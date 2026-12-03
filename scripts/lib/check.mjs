@@ -11,6 +11,7 @@ import { COMPLETION_STEPS } from './completion.mjs';
 import { parsePageMeta } from './pagemeta.mjs';
 import { readHookStats } from './hookstats.mjs';
 import { policyRepoProblem, policyRepoStatus, readPolicyIndex } from './policyrepo.mjs';
+import { globToRegExp } from './glob.mjs';
 
 /**
  * @typedef {{ rule: string, severity: 'error'|'warning'|'information', file: string, line?: number, message: string, hint: string, count?: number }} Issue
@@ -150,20 +151,6 @@ export function stateProblem(s) {
   return 'kind must be company or project';
 }
 
-/** Glob (** * ?) to RegExp, matched against absolute forward-slash paths. */
-function globToRegExp(/** @type {string} */ glob) {
-  let re = '';
-  const g = toPosix(glob);
-  for (let i = 0; i < g.length; i++) {
-    const c = g[i];
-    if (c === '*') {
-      if (g[i + 1] === '*') { re += '.*'; i++; if (g[i + 1] === '/') i++; } else re += '[^/]*';
-    } else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${re}$`, process.platform === 'win32' ? 'i' : '');
-}
-
 /** @param {string} text */
 function hasPathsFrontmatter(text) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
@@ -180,7 +167,7 @@ function computeLaunch(dir) {
     const raw = JSON.parse(readFileSync(join(dir, '.claude', 'settings.local.json'), 'utf8'));
     if (Array.isArray(raw.claudeMdExcludes)) excludes = raw.claudeMdExcludes.filter((/** @type {any} */ x) => typeof x === 'string');
   } catch { /* no settings */ }
-  const excluded = excludes.map(globToRegExp);
+  const excluded = excludes.map((glob) => globToRegExp(glob, { ignoreCase: process.platform === 'win32' }));
   /** @type {string[]} */ const chain = [];
   for (let d = dir; ; d = dirname(d)) {
     chain.unshift(d);

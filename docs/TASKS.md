@@ -731,9 +731,12 @@ check, T25 inventory polish, T26 detector polish, T43
   **Needs:** none. **assignee:** —
 - **T27** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 - **T28** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M4.
-- [ ] **T29 — One glob dialect.** `trace.mjs` and `check.mjs` each translate globs
-  differently (braces, `**/`, Windows case); share one helper and test both callers.
-  **Needs:** none. **assignee:** —
+- [x] **T29 — One glob dialect.** `scripts/lib/glob.mjs` holds the dialect `trace` always used
+  (`*`, `?`, `**`, `**/`, trailing `/**`, `{a,b}`, backslashes normalized, optional `ignoreCase`);
+  `trace` imports it case-sensitive and `check` case-insensitive on Windows. `check`'s copy is
+  gone, so `**/api/CLAUDE.md` no longer matches `legacy-api/CLAUDE.md` in the launch estimate.
+  **Needs:** none. **assignee:** DeepSeek. Brief: [T29](briefs/T29.md).
+  PR [#102](https://github.com/Sourabh1805/devocd/pull/102).
 
 ### Stage 8 — Learn from history and map artifact dependencies
 

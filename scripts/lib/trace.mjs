@@ -4,6 +4,7 @@ import { buildKnowledge } from './knowledge.mjs';
 import { rankPages } from './search.mjs';
 import { inventoryKnowledge } from './inventory.mjs';
 import { findScope } from './scope.mjs';
+import { globToRegExp } from './glob.mjs';
 import { toPosix } from './fsutil.mjs';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -43,30 +44,6 @@ function projectPath(/** @type {string} */ dir, /** @type {string} */ path) {
   // Editors hand out absolute paths; scopes and evidence are project-relative.
   const local = isAbsolute(p) ? relative(resolve(dir), p) : p;
   return local.replace(/\\/g, '/').replace(/^(\.\/)+/, '');
-}
-
-/** Translate a small glob (`**`, `*`, `?`, `{a,b}`) into an anchored RegExp. */
-function globToRegExp(/** @type {string} */ glob) {
-  let out = '';
-  let depth = 0;
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i];
-    if (c === '*') {
-      if (glob[i + 1] === '*') {
-        i++;
-        if (glob[i + 1] === '/') { i++; out += '(?:.*/)?'; }
-        // A trailing `/**` also matches the folder itself, so tracing `src/billing` finds `src/billing/**`.
-        else if (i === glob.length - 1 && out.endsWith('/')) out = `${out.slice(0, -1)}(?:/.*)?`;
-        else out += '.*';
-      } else out += '[^/]*';
-    } else if (c === '?') out += '[^/]';
-    else if (c === '{') { depth++; out += '(?:'; }
-    else if (c === '}' && depth > 0) { depth--; out += ')'; }
-    else if (c === ',' && depth > 0) out += '|';
-    else out += c.replace(/[.+^$()|[\]\\{}]/g, '\\$&');
-  }
-  while (depth-- > 0) out += ')';
-  return new RegExp(`^${out}$`);
 }
 
 /** @type {Map<string, RegExp|null>} */
