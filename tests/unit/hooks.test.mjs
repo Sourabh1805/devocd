@@ -562,6 +562,16 @@ test('prompt policy repo: the resolved index is cached in the session file', t =
   assert.equal(typeof memo.index.mtime, 'number');
 });
 
+test('prompt policy repo: a cache hit that matches nothing leaves the session file alone', t => {
+  const { cwd, proj } = repoFixture(t);
+  assert.equal(onPrompt(withSession(cwd, 'totally unrelated words here', 'c3')), null);
+  const file = join(proj, '.devocd', 'journal', 'session-c3.json');
+  const marked = `${JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), marker: 1 })}\n`;
+  writeFileSync(file, marked);
+  assert.equal(onPrompt(withSession(cwd, 'still unrelated words', 'c3')), null);
+  assert.equal(readFileSync(file, 'utf8'), marked);
+});
+
 test('prompt policy repo: a changed index file invalidates the session cache', t => {
   const { cwd, proj, clone } = repoFixture(t);
   assert.match(ctx(onPrompt(withSession(cwd, 'create a jira ticket', 'c2'))), /jira\/style\.md/);

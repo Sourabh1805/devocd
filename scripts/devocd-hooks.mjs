@@ -212,9 +212,9 @@ export function onPrompt(input) {
 function promptPointers(input, scope) {
   const memory = sessionMemory(scope, input.session_id);
   const found = policyIndexFor(scope, memory);
-  // Persist a freshly resolved (or hit) index even when this prompt matches nothing: the next
-  // prompt then skips the read and parse.
-  const remember = () => { if (memory) saveSession(memory); };
+  // Persist a freshly resolved index even when this prompt matches nothing: the next prompt then
+  // skips the read and parse. A cache hit or no index at all writes nothing.
+  const remember = () => { if (memory?.dirty) saveSession(memory); };
   if (!found) { remember(); return null; }
   const words = tokenSet(input.prompt.slice(0, 20000));
   if (!words.size) { remember(); return null; }
