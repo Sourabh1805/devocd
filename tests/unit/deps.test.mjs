@@ -83,3 +83,28 @@ test('an empty project has no dependencies', t => {
   const root = fixture(t, { 'README.md': 'nothing' });
   assert.deepEqual(detectDependencies(root), { dependencies: [], artifacts: [], artifactsTruncated: false });
 });
+
+test('PEP 621 dependency arrays count, and an inline table must end its line', t => {
+  const root = fixture(t, {
+    'pyproject.toml': [
+      '[project]',
+      'requires-python = ">=3.11"',
+      'dependencies = [',
+      '  "requests==2.31.0",',
+      '  "ourlib @ git+https://git.example.com/org/ourlib.git@main",',
+      ']',
+      '[project.optional-dependencies]',
+      'dev = ["tools @ git+https://git.example.com/org/tools.git"]',
+      '[tool.poetry.dependencies]',
+      'core = { git = "https://git.example.com/org/core.git" } # pinned for now',
+      'junk = { git = "https://git.example.com/org/junk.git" } trailing text',
+      '',
+    ].join('\n'),
+  });
+  const byName = Object.fromEntries(detectDependencies(root).dependencies.map(d => [d.name, d]));
+  assert.equal(byName['ourlib']?.kind, 'git-dep');
+  assert.equal(byName['tools']?.kind, 'git-dep');
+  assert.equal(byName['core']?.kind, 'git-dep', 'a trailing TOML comment is allowed');
+  assert.equal(byName['junk'], undefined, 'the inline table has to end the line');
+  assert.equal(byName['requests'], undefined, 'registry dependencies stay out');
+});

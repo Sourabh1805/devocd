@@ -11,7 +11,7 @@ const PRIVATE = /^(?:\.env(?:\..*)?|\.npmrc|\.netrc|credentials(?:\..*)?|id_rsa|
 
 // Irrelevant bulk: never source knowledge, so it is classified and skipped rather than
 // counted as a coverage gap. Only unread SOURCE files make an inventory incomplete.
-const LOCKFILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'poetry.lock', 'pipfile.lock', 'cargo.lock', 'composer.lock', 'gemfile.lock', 'go.sum', 'flake.lock', 'bun.lockb', 'uv.lock']);
+const LOCKFILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'poetry.lock', 'pipfile.lock', 'cargo.lock', 'composer.lock', 'gemfile.lock', 'go.sum', 'flake.lock', 'bun.lock', 'bun.lockb', 'uv.lock']);
 const BULK = /\.(?:log(?:\.\d+)?|out|png|jpe?g|gif|webp|ico|bmp|tiff?|psd|woff2?|ttf|otf|eot|zip|tar|gz|tgz|bz2|xz|7z|rar|jar|war|mp[34]|m4a|wav|avi|mov|webm|mkv|pdf|docx?|xlsx?|pptx?|exe|dll|so|dylib|bin|dat|sqlite3?|db|pyc|class|wasm|map|min\.(?:js|css))$/i;
 const isBulk = (/** @type {string} */ name) => LOCKFILES.has(name.toLowerCase()) || BULK.test(name);
 

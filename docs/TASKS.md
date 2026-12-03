@@ -723,12 +723,23 @@ check, T25 inventory polish, T26 detector polish, T43
 - [ ] **T24 — Measure.** Compare launch tokens before and after Stage 3, and run three real
   tasks on plain assistant vs short index vs full DevOCD. **Needs:** T15.
   **assignee:** —
-- [ ] **T25 — Inventory polish.** Count notebook bytes toward the 16 MiB budget, treat
-  `.out`/`.dat`/`.map` as bulk, and make the fingerprint printed by `knowledge-inventory`
-  match what it shows. **Needs:** none. **assignee:** —
-- [ ] **T26 — Detector polish.** Handle the bun lockfile, tolerate EACCES, anchor the TOML
-  regex, support PEP 621 and go.mod git requires, and add a walk-cap marker.
-  **Needs:** none. **assignee:** —
+- [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
+  `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
+  completeness). **Needs:** none. **assignee:** DeepSeek. PR pending. Remaining: T25a below.
+- [ ] **T25a — (S) `knowledge-inventory`'s printed fingerprint must match the inventory it
+  prints.** The command hashes `sourceFingerprint` (a generated-file-filtered snapshot built in
+  `refresh.mjs`) and separately prints the unfiltered `inventoryKnowledge`, so the two can
+  disagree; the filter lives in `refresh.mjs`, outside T25's files. **Needs:** none.
+  **assignee:** —
+- [x] **T26 — Detector polish.** The bun lockfile (`bun.lock` and `bun.lockb`), EACCES tolerance,
+  the line-anchored TOML inline-table rule and PEP 621 `[project]` /
+  `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.
+  **assignee:** DeepSeek. PR pending. Remaining: T26a below.
+- [ ] **T26a — (S) Detector leftovers: go.mod git requires and a walk-cap marker.**
+  `go.mod` only records local-path `replace` lines, and the nested-repository walk stops at 5000
+  entries without saying so (the artifact cap has `artifactsTruncated`, the dependency walk has
+  no field). Both change `detectDependencies`'s return shape or its caller, so they were split
+  out rather than folded into the polish pass. **Needs:** none. **assignee:** —
 - **T27** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 - **T28** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M4.
 - [x] **T29 — One glob dialect.** `scripts/lib/glob.mjs` holds the dialect `trace` always used

@@ -41,6 +41,7 @@ test('irrelevant bulk never poisons completeness: logs, lockfiles, assets and bi
     'integration.log': 'line\n'.repeat(80 * 1024),
     'logs/app.log.1': 'rotated',
     'package-lock.json': JSON.stringify({ name: 'x' }).padEnd(300 * 1024, ' '),
+    'bun.lock': 'lockfile text format\n',
     'assets/logo.png': 'not really a png but the name decides',
     'fonts/a.woff2': 'xx',
     'app.min.js': 'var a=1;',
@@ -49,7 +50,7 @@ test('irrelevant bulk never poisons completeness: logs, lockfiles, assets and bi
   });
   const inv = inventoryKnowledge(root);
   assert.equal(inv.complete, true, JSON.stringify(inv.files.filter(f => f.status !== 'available')));
-  for (const p of ['integration.log', 'logs/app.log.1', 'package-lock.json', 'assets/logo.png', 'fonts/a.woff2', 'app.min.js', 'docs/report.pdf']) {
+  for (const p of ['integration.log', 'logs/app.log.1', 'package-lock.json', 'bun.lock', 'assets/logo.png', 'fonts/a.woff2', 'app.min.js', 'docs/report.pdf']) {
     assert.ok(inv.skipped.some(f => f.path === p && f.reason === 'irrelevant-bulk'), p);
     assert.ok(!inv.files.some(f => f.path === p), p);
   }
