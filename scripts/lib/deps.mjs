@@ -62,12 +62,27 @@ export function detectDependencies(root) {
   for (const file of ['pyproject.toml', 'Cargo.toml']) {
     const text = read(root, file);
     if (!text) continue;
-    for (const m of text.matchAll(/^\s*([A-Za-z0-9_.-]+)\s*=\s*\{([^}]*)\}/gm)) {
+    // An inline table must end its line (a trailing comment is fine): `name = { git = "…" }`.
+    for (const m of text.matchAll(/^[ \t]*([A-Za-z0-9_.-]+)[ \t]*=[ \t]*\{([^}]*)\}[ \t]*(?:#.*)?$/gm)) {
       const [, name, body] = m;
       const git = /\bgit\s*=\s*"([^"]+)"/.exec(body);
       const path = /\bpath\s*=\s*"([^"]+)"/.exec(body);
       if (git) add({ name, kind: 'git-dep', ref: git[1], source: file });
       else if (path) add({ name, kind: 'local-path', path: path[1], source: file });
+    }
+    // PEP 621: `[project] dependencies = [...]` and `[project.optional-dependencies]` arrays
+    // carry `name @ git+https://…` specs just like requirements.txt.
+    if (file === 'pyproject.toml') {
+      let section = '';
+      for (const line of text.split(/\r?\n/)) {
+        const header = /^\s*\[([^\]]+)\]\s*$/.exec(line);
+        if (header) { section = header[1].trim(); continue; }
+        if (section !== 'project' && section !== 'project.optional-dependencies') continue;
+        for (const q of line.matchAll(/"([^"]+)"/g)) {
+          const spec = /^([A-Za-z0-9_.-]+)\s*@\s*(git\+\S+)$/.exec(q[1].trim());
+          if (spec) add({ name: spec[1], kind: 'git-dep', ref: spec[2], source: file });
+        }
+      }
     }
   }
 
