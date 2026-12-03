@@ -731,7 +731,8 @@ check, T25 inventory polish, T26 detector polish, T43
 - **T28** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M4.
 - [ ] **T29 — One glob dialect.** `trace.mjs` and `check.mjs` each translate globs
   differently (braces, `**/`, Windows case); share one helper and test both callers.
-  **Needs:** none. **assignee:** —
+  **Needs:** none. **assignee:** DeepSeek. Brief: [T29](briefs/T29.md). Fixes `check` treating
+  `**/api/CLAUDE.md` as matching `legacy-api/CLAUDE.md` in the launch estimate.
 
 ### Stage 8 — Learn from history and map artifact dependencies
 
