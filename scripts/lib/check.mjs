@@ -257,7 +257,11 @@ function policyUnusedIssues(companyRoot, companyState, index, indexPath) {
   };
   /** @type {Issue[]} */
   const issues = [];
+  const seenFiles = new Set();
   for (const entry of index.entries) {
+    // Two index lines can link the same file; report that file once, at its first line.
+    if (seenFiles.has(entry.file)) continue;
+    seenFiles.add(entry.file);
     if (entry.topic && isCited(entry.topic)) continue;
     let newest = Number.NEGATIVE_INFINITY;
     for (const r of records) {
@@ -336,7 +340,15 @@ export function checkTree(dir, opts = {}) {
           hint: 'Install git and make sure it is on PATH, then run check again.' });
       }
       const index = readPolicyIndex(repo);
-      if (!index) return;
+      if (!index) {
+        // A clone that is fine but has no readable index routes nothing; say so once, at the index.
+        if (status.status === 'ok' || status.status === 'moved') {
+          add({ rule: 'policy-repo/index', severity: 'error', file: repo.index,
+            message: `the policy repo index ${repo.index} cannot be read (missing, a symlink, over 64 KiB or not UTF-8)`,
+            hint: 'Restore the index in the clone, or fix the file that replaced it.' });
+        }
+        return;
+      }
       for (const p of index.problems) {
         if (p.reason === 'ambiguous-topic') {
           add({ rule: 'policy/ambiguous-topic', severity: 'warning', file: repo.index, line: p.line,

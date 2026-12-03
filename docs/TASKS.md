@@ -56,6 +56,11 @@ Everything under "Done" is merged; "Earlier stages" keeps the history and detail
 
 ## Delivery fixes
 
+- [x] **T122 — (S) Two policy-check gaps.** `policy-repo/index` reports a clone whose index cannot
+  be read at all (missing, a symlink, over 64 KiB or not UTF-8), which used to be silent;
+  PR [#103](https://github.com/Sourabh1805/devocd/pull/103).
+  `policy/unused` reports a file once when several index lines link it.
+  **Needs:** T112, T112b. **assignee:** DeepSeek.
 - [x] **T115 — (S) The prompt hook goes silent when the index has no trigger words.**
   `check` reports `standards/index-no-trigger` for a standards index entry whose link has no
   task words before it; the demo2 index produces a pointer once its lines carry triggers.
