@@ -548,3 +548,28 @@ test('hook-stats records the pointers it gave and keeps the newest 500', t => {
   assert.ok(!Object.hasOwn(after.pointers, 'old/0.md'), 'the oldest is dropped');
   assert.ok(Object.hasOwn(after.pointers, 'pr/description.md'), 'the new pointer is kept');
 });
+
+// --- T123: the hook caches the resolved index per session ---
+
+test('prompt policy repo: the resolved index is cached in the session file', t => {
+  const { cwd, proj } = repoFixture(t);
+  assert.equal(onPrompt(withSession(cwd, 'totally unrelated words here', 'c1')), null);
+  const memo = JSON.parse(readFileSync(join(proj, '.devocd', 'journal', 'session-c1.json'), 'utf8'));
+  assert.ok(memo.index, 'index cache');
+  assert.ok(memo.index.path.endsWith('index.md'));
+  assert.ok(Array.isArray(memo.index.entries) && memo.index.entries.some((/** @type {any} */ e) => e.file === 'jira/style.md'));
+  assert.equal(typeof memo.index.size, 'number');
+  assert.equal(typeof memo.index.mtime, 'number');
+});
+
+test('prompt policy repo: a changed index file invalidates the session cache', t => {
+  const { cwd, proj, clone } = repoFixture(t);
+  assert.match(ctx(onPrompt(withSession(cwd, 'create a jira ticket', 'c2'))), /jira\/style\.md/);
+  mkdirSync(join(clone, 'ops'), { recursive: true });
+  writeFileSync(join(clone, 'ops/deploy.md'), '# Deploy\n');
+  writeFileSync(join(clone, 'index.md'), '- Deploy: [Deploy](ops/deploy.md).\n');
+  const out = onPrompt(withSession(cwd, 'deploy', 'c2'));
+  assert.match(ctx(out), /ops\/deploy\.md/);
+  const memo = JSON.parse(readFileSync(join(proj, '.devocd', 'journal', 'session-c2.json'), 'utf8'));
+  assert.ok(memo.index.entries.some((/** @type {any} */ e) => e.file === 'ops/deploy.md'), 'cache refreshed');
+});

@@ -88,6 +88,9 @@ Everything under "Done" is merged; "Earlier stages" keeps the history and detail
   `refresh-status` ignores `standards/index.md` when it maps changed standards pages to topics,
   so an index-only edit reports `current` instead of `standards-changed` with an empty
   `stalePages`. PR [#97](https://github.com/Sourabh1805/devocd/pull/97).
+- [x] **T123 — (S) The repo-mode prompt hook caches its index.** The session file stores the
+  resolved index, keyed by the index file's path, size and modification time; the repo-mode prompt
+  median fell from 47.5 ms to 9.1 ms. **Needs:** T110. **assignee:** DeepSeek.
 
 ## Quality first — the current priority (2026-11-20)
 
