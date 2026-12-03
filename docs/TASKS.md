@@ -91,6 +91,7 @@ Everything under "Done" is merged; "Earlier stages" keeps the history and detail
 - [x] **T123 — (S) The repo-mode prompt hook caches its index.** The session file stores the
   resolved index, keyed by the index file's path, size and modification time; the repo-mode prompt
   median fell from 47.5 ms to 9.1 ms. **Needs:** T110. **assignee:** DeepSeek.
+  PR [#104](https://github.com/Sourabh1805/devocd/pull/104).
 
 ## Quality first — the current priority (2026-11-20)
 
