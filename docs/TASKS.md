@@ -752,6 +752,7 @@ check, T25 inventory polish, T26 detector polish, T43
   git dependencies, a local replace still yields a local path and a replace wins over the require;
   `detectDependencies` returns `nestedTruncated` when the nested-repository walk stops at its
   5000-entry cap. **Needs:** none. **assignee:** DeepSeek.
+  PR [#108](https://github.com/Sourabh1805/devocd/pull/108).
 - **T27** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 - **T28** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M4.
 - [x] **T29 — One glob dialect.** `scripts/lib/glob.mjs` holds the dialect `trace` always used
