@@ -742,6 +742,7 @@ check, T25 inventory polish, T26 detector polish, T43
   prints.** `refresh.mjs` now exports `sourceInventory` (the filtered inventory and the hash of
   exactly it) and the command prints that pair, so the hash covers the shown sources;
   `sourceFingerprint` delegates to it. **Needs:** none. **assignee:** DeepSeek.
+  PR [#107](https://github.com/Sourabh1805/devocd/pull/107).
 - [x] **T26 — Detector polish.** The bun lockfile (`bun.lock` and `bun.lockb`), EACCES tolerance,
   the line-anchored TOML inline-table rule and PEP 621 `[project]` /
   `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.
