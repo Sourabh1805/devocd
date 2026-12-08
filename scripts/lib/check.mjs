@@ -342,7 +342,8 @@ export function checkTree(dir, opts = {}) {
       const index = readPolicyIndex(repo);
       if (!index) {
         // A clone that is fine but has no readable index routes nothing; say so once, at the index.
-        if (status.status === 'ok' || status.status === 'moved') {
+        // Reading the index is a file read, so `no-git` says nothing about it either.
+        if (status.status === 'ok' || status.status === 'moved' || status.status === 'no-git') {
           add({ rule: 'policy-repo/index', severity: 'error', file: repo.index,
             message: `the policy repo index ${repo.index} cannot be read (missing, a symlink, over 64 KiB or not UTF-8)`,
             hint: 'Restore the index in the clone, or fix the file that replaced it.' });

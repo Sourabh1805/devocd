@@ -596,6 +596,25 @@ for (const c of UNREADABLE_INDEX) {
   });
 }
 
+test('policy repo: an unreadable index is reported even when git cannot run', t => {
+  const { ws, clone } = policyWorkspace(t);
+  writeFileSync(join(clone, 'index.md'), `- Deploy: [Deploy](ops/deploy.md).\n${'#'.repeat(70 * 1024)}\n`);
+  const emptyBin = mkdtempSync(join(tmpdir(), 'devocd-no-git-'));
+  const oldPath = process.env.PATH;
+  process.env.PATH = emptyBin;
+  try {
+    const issues = checkTree(ws.root).issues;
+    assert.ok(issues.some((i) => i.rule === 'policy-repo/no-git'), 'the clone status is no-git');
+    const issue = issues.find((i) => i.rule === 'policy-repo/index');
+    assert.ok(issue, 'policy-repo/index still runs without git');
+    assert.equal(issue.severity, 'error');
+    assert.equal(issue.file, 'index.md');
+  } finally {
+    process.env.PATH = oldPath;
+    rmSync(emptyBin, { recursive: true, force: true });
+  }
+});
+
 test('policy repo: a linked index is an error too', t => {
   const { ws, clone } = policyWorkspace(t);
   const real = join(clone, 'real-index.md');
