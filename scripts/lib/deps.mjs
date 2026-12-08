@@ -88,7 +88,42 @@ export function detectDependencies(root) {
 
   const gomod = read(root, 'go.mod');
   if (gomod) {
-    for (const m of gomod.matchAll(/^\s*replace\s+(\S+)(?:\s+\S+)?\s*=>\s*(\.\.?\/\S*)/gm)) add({ name: m[1], kind: 'local-path', path: m[2], source: 'go.mod' });
+    // go.mod needs no full parser here: `require` and `replace` come as single lines or in
+    // parenthesised blocks. A local replace stays a local path; a replace or require naming
+    // another module is a git dependency (Go fetches the module from its VCS).
+    /** @type {Map<string, string>} */
+    const replaced = new Map();
+    /** @type {string[]} */
+    const required = [];
+    let block = '';
+    for (const raw of gomod.split(/\r?\n/)) {
+      const line = raw.replace(/\/\/.*$/, '').trim();
+      if (!line) continue;
+      const open = /^(require|replace)\s*\($/.exec(line);
+      if (open) { block = open[1]; continue; }
+      if (line === ')') { block = ''; continue; }
+      const require = /^require\s+(.+)$/.exec(line) ?? (block === 'require' ? /^(.+)$/.exec(line) : null);
+      if (require) {
+        const m = /^(\S+)\s+(v\S+)$/.exec(require[1].trim());
+        if (m) required.push(`${m[1]}@${m[2]}`);
+        continue;
+      }
+      const replace = /^replace\s+(.+)$/.exec(line) ?? (block === 'replace' ? /^(.+)$/.exec(line) : null);
+      if (replace) {
+        const m = /^(\S+)(?:\s+v\S+)?\s*=>\s*(\S+)(?:\s+(v\S+))?$/.exec(replace[1].trim());
+        if (!m) continue;
+        const [, from, to, version] = m;
+        replaced.set(from, to);
+        if (to.startsWith('./') || to.startsWith('../')) add({ name: from, kind: 'local-path', path: to, source: 'go.mod' });
+        else add({ name: from, kind: 'git-dep', ref: version ? `${to}@${version}` : to, source: 'go.mod' });
+      }
+    }
+    for (const spec of required) {
+      const at = spec.lastIndexOf('@');
+      const name = at > 0 ? spec.slice(0, at) : spec;
+      if (replaced.has(name)) continue; // the replace says where it really comes from
+      add({ name, kind: 'git-dep', ref: spec, source: 'go.mod' });
+    }
   }
 
   const composerText = read(root, 'composer.json');
@@ -111,7 +146,7 @@ export function detectDependencies(root) {
   }
 
   // Nested repositories: separate projects vendored or cloned inside this one.
-  walk(root, {
+  const nested = walk(root, {
     maxEntries: 5000, order: 'directory-stack', sortEntries: false,
     onReadError: () => {}, onEntry: (_, entry) => entry.isDirectory(),
     skipDir: (id, name) => {
@@ -126,7 +161,7 @@ export function detectDependencies(root) {
     .map(d => JSON.parse(JSON.stringify(d)))
     .sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind));
   const { artifacts, truncated } = detectArtifacts(root);
-  return { dependencies, artifacts, artifactsTruncated: truncated };
+  return { dependencies, artifacts, artifactsTruncated: truncated, nestedTruncated: nested.truncated };
 }
 
 /** Case-insensitive path comparison on Windows, like the rest of the CLI. */

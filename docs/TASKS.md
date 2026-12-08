@@ -747,11 +747,11 @@ check, T25 inventory polish, T26 detector polish, T43
   the line-anchored TOML inline-table rule and PEP 621 `[project]` /
   `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.
   **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T26a below.
-- [ ] **T26a — (S) Detector leftovers: go.mod git requires and a walk-cap marker.**
-  `go.mod` only records local-path `replace` lines, and the nested-repository walk stops at 5000
-  entries without saying so (the artifact cap has `artifactsTruncated`, the dependency walk has
-  no field). Both change `detectDependencies`'s return shape or its caller, so they were split
-  out rather than folded into the polish pass. **Needs:** none. **assignee:** —
+- [x] **T26a — (S) Detector leftovers: go.mod git requires and a walk-cap marker.**
+  `go.mod` `require` and `replace` directives (single-line and parenthesised blocks) now yield
+  git dependencies, a local replace still yields a local path and a replace wins over the require;
+  `detectDependencies` returns `nestedTruncated` when the nested-repository walk stops at its
+  5000-entry cap. **Needs:** none. **assignee:** DeepSeek.
 - **T27** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 - **T28** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M4.
 - [x] **T29 — One glob dialect.** `scripts/lib/glob.mjs` holds the dialect `trace` always used

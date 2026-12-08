@@ -2,7 +2,9 @@ import { workspace } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { detectDependencies } from '../../scripts/lib/deps.mjs';
 import { makeTree } from '../helpers/tree.mjs';
 
@@ -81,7 +83,39 @@ test('hostile manifest values are sanitized text and the CLI matches the library
 
 test('an empty project has no dependencies', t => {
   const root = fixture(t, { 'README.md': 'nothing' });
-  assert.deepEqual(detectDependencies(root), { dependencies: [], artifacts: [], artifactsTruncated: false });
+  assert.deepEqual(detectDependencies(root), { dependencies: [], artifacts: [], artifactsTruncated: false, nestedTruncated: false });
+});
+
+test('go.mod require and replace directives name their cross-repo sources', t => {
+  const root = fixture(t, {
+    'go.mod': [
+      'module example.com/app',
+      '',
+      'require (',
+      '\tgithub.com/org/lib v1.2.3',
+      '\texample.com/indirect v0.1.0 // indirect',
+      ')',
+      '',
+      'require github.com/org/single v2.0.0',
+      '',
+      'replace github.com/org/lib => github.com/fork/lib v1.2.4',
+      'replace example.com/indirect => ../indirect',
+      '',
+    ].join('\n'),
+  });
+  const byName = Object.fromEntries(detectDependencies(root).dependencies.map(d => [d.name, d]));
+  assert.equal(byName['github.com/org/lib']?.kind, 'git-dep');
+  assert.equal(byName['github.com/org/lib']?.ref, 'github.com/fork/lib@v1.2.4', 'the replace wins over the require');
+  assert.equal(byName['example.com/indirect']?.kind, 'local-path');
+  assert.equal(byName['example.com/indirect']?.path, '../indirect');
+  assert.equal(byName['github.com/org/single']?.kind, 'git-dep');
+  assert.equal(byName['github.com/org/single']?.ref, 'github.com/org/single@v2.0.0');
+});
+
+test('the nested-repo walk reports when it stops at its entry cap', t => {
+  const root = fixture(t, { 'README.md': 'x' });
+  for (let i = 0; i < 5001; i++) mkdirSync(join(root, `d${i}`));
+  assert.equal(detectDependencies(root).nestedTruncated, true);
 });
 
 test('PEP 621 dependency arrays count, and an inline table must end its line', t => {
