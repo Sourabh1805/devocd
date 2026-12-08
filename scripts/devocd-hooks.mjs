@@ -78,15 +78,30 @@ function journalFile(/** @type {string} */ dir, /** @type {string} */ name) {
   return path;
 }
 
-/** The pointers already given this session, or null when nothing can be remembered. */
+/** The pointers already given this session and any cached index, or null when nothing is remembered. */
 function sessionMemory(/** @type {any} */ scope, /** @type {unknown} */ sessionId) {
   if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return null;
   const dir = journalFor(scope);
   if (!dir) return null;
   const path = journalFile(dir, `session-${sessionId}.json`);
   if (!path) return null;
-  const old = readJson(path, 64 * 1024);
-  return { path, given: Array.isArray(old?.given) ? old.given.filter((/** @type {any} */ v) => typeof v === 'string') : [] };
+  const old = readJson(path, 256 * 1024);
+  const cached = old?.index;
+  const index = cached && typeof cached === 'object' && !Array.isArray(cached) &&
+    typeof cached.path === 'string' && typeof cached.size === 'number' && typeof cached.mtime === 'number' && Array.isArray(cached.entries)
+    ? { path: cached.path, size: cached.size, mtime: cached.mtime,
+      entries: cached.entries.filter((/** @type {any} */ e) => e && typeof e.trigger === 'string' && typeof e.file === 'string') }
+    : null;
+  return { path, index, given: Array.isArray(old?.given) ? old.given.filter((/** @type {any} */ v) => typeof v === 'string') : [] };
+}
+
+/** Remember this session's given pointers and its cached index, so the next prompt skips the read. */
+function saveSession(/** @type {any} */ memory) {
+  try {
+    const out = { given: memory.given, t: new Date().toISOString() };
+    if (memory.index) out.index = memory.index;
+    writeFileSync(memory.path, `${JSON.stringify(out)}\n`);
+  } catch { /* remember nothing */ }
 }
 
 /** Add what a hook call ran and injected to `.devocd/journal/hook-stats.json`. Approximate by
@@ -144,21 +159,41 @@ function companyOf(/** @type {any} */ scope) {
 /**
  * The index a prompt should read, or null: the clone's when the company records a valid policy
  * repo, the standards folder otherwise. `readPolicyIndex` keeps every link inside its folder and
- * runs no git, so the hook stays local.
+ * runs no git, so the hook stays local. A resolved index is cached in the session file, keyed by
+ * the index file's path, size and modification time, so a session pays the read and parse once.
  * @param {any} scope
+ * @param {any} [memory] session memory, when one can be written
  * @returns {{ index: { entries: { trigger: string, file: string }[] }, root: string, mode: 'repo' | 'local' } | null}
  */
-function policyIndexFor(/** @type {any} */ scope) {
+function policyIndexFor(/** @type {any} */ scope, /** @type {any} */ memory = null) {
   const company = companyOf(scope);
   if (!company) return null;
+  /** @type {{ base: string, index: string, mode: 'repo' | 'local', repo?: any }[]} */
+  const candidates = [];
   const repo = company.state?.policyRepo;
-  if (repo && !policyRepoProblem(repo)) {
-    const index = readPolicyIndex(repo);
-    if (index) return { index, root: repo.path, mode: 'repo' };
-  }
+  if (repo && !policyRepoProblem(repo)) candidates.push({ base: repo.path, index: repo.index, mode: 'repo', repo });
   const standards = join(company.root, '.devocd', 'standards');
-  const index = readPolicyIndex({ path: standards, index: 'index.md' });
-  return index ? { index, root: standards, mode: 'local' } : null;
+  candidates.push({ base: standards, index: 'index.md', mode: 'local' });
+  for (const c of candidates) {
+    const indexAbs = join(c.base, c.index);
+    /** @type {{ path: string, size: number, mtime: number } | null} */
+    let key = null;
+    try {
+      const stat = lstatOrNull(indexAbs);
+      if (stat && stat.isFile() && !stat.isSymbolicLink()) key = { path: indexAbs, size: stat.size, mtime: stat.mtimeMs };
+    } catch { key = null; }
+    if (key && memory?.index && memory.index.path === key.path && memory.index.size === key.size && memory.index.mtime === key.mtime) {
+      return { index: { entries: memory.index.entries }, root: c.base, mode: c.mode };
+    }
+    const index = readPolicyIndex(c.mode === 'repo' ? c.repo : { path: c.base, index: c.index });
+    if (!index) continue;
+    if (key && memory) {
+      memory.index = { path: key.path, size: key.size, mtime: key.mtime, entries: index.entries };
+      memory.dirty = true;
+    }
+    return { index, root: c.base, mode: c.mode };
+  }
+  return null;
 }
 
 /** @param {any} input */
@@ -175,13 +210,16 @@ export function onPrompt(input) {
 
 /** The pointers this prompt has not been given yet. @param {any} input @param {any} scope */
 function promptPointers(input, scope) {
-  const found = policyIndexFor(scope);
-  if (!found) return null;
-  const words = tokenSet(input.prompt.slice(0, 20000));
-  if (!words.size) return null;
-  let cwd;
-  try { cwd = realpathSync(input.cwd); } catch { return null; }
   const memory = sessionMemory(scope, input.session_id);
+  const found = policyIndexFor(scope, memory);
+  // Persist a freshly resolved index even when this prompt matches nothing: the next prompt then
+  // skips the read and parse. A cache hit or no index at all writes nothing.
+  const remember = () => { if (memory?.dirty) saveSession(memory); };
+  if (!found) { remember(); return null; }
+  const words = tokenSet(input.prompt.slice(0, 20000));
+  if (!words.size) { remember(); return null; }
+  let cwd;
+  try { cwd = realpathSync(input.cwd); } catch { remember(); return null; }
   /** @type {string[]} */
   const lines = [];
   /** @type {string[]} */
@@ -197,10 +235,11 @@ function promptPointers(input, scope) {
     files.push(entry.file);
     if (lines.length === MAX_MATCHES) break;
   }
-  if (!lines.length) return null;
+  if (!lines.length) { remember(); return null; }
   // Remember them after a successful match, so the next prompt on the topic adds nothing.
-  if (memory && memory.given.length < SESSION_MAX) {
-    try { writeFileSync(memory.path, JSON.stringify({ given: [...memory.given, ...files].slice(0, SESSION_MAX), t: new Date().toISOString() }) + '\n'); } catch { /* remember nothing */ }
+  if (memory) {
+    if (memory.given.length < SESSION_MAX) memory.given = [...memory.given, ...files].slice(0, SESSION_MAX);
+    saveSession(memory);
   }
   return { result: wrap('UserPromptSubmit', `DevOCD policy for this request: ${lines.join('; ')}`), files };
 }
