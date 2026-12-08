@@ -738,11 +738,10 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
   `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
   completeness). **Needs:** none. **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T25a below.
-- [ ] **T25a — (S) `knowledge-inventory`'s printed fingerprint must match the inventory it
-  prints.** The command hashes `sourceFingerprint` (a generated-file-filtered snapshot built in
-  `refresh.mjs`) and separately prints the unfiltered `inventoryKnowledge`, so the two can
-  disagree; the filter lives in `refresh.mjs`, outside T25's files. **Needs:** none.
-  **assignee:** —
+- [x] **T25a — (S) `knowledge-inventory`'s printed fingerprint must match the inventory it
+  prints.** `refresh.mjs` now exports `sourceInventory` (the filtered inventory and the hash of
+  exactly it) and the command prints that pair, so the hash covers the shown sources;
+  `sourceFingerprint` delegates to it. **Needs:** none. **assignee:** DeepSeek.
 - [x] **T26 — Detector polish.** The bun lockfile (`bun.lock` and `bun.lockb`), EACCES tolerance,
   the line-anchored TOML inline-table rule and PEP 621 `[project]` /
   `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.

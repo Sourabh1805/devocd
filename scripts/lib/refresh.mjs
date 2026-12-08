@@ -290,9 +290,15 @@ export function planRefresh(dir) {
     affected: [], parents: [], unmapped: [], ...impactOf(root, previous, changed) };
 }
 
+/** The snapshot fingerprint and the filtered inventory it hashes; needs no project state yet. */
+export function sourceInventory(dir) {
+  const snap = snapshot(resolve(dir));
+  return { fingerprint: snap.fingerprint, inventory: snap.inventory };
+}
+
 /** The snapshot fingerprint of a folder's sources right now; needs no project state yet. */
 export function sourceFingerprint(dir) {
-  return snapshot(resolve(dir)).fingerprint;
+  return sourceInventory(dir).fingerprint;
 }
 
 /**
