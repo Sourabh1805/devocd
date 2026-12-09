@@ -108,7 +108,9 @@ test('writes deterministic JSON and offline HTML with safe embedded source text'
   const before = result.files.map(p => readFileSync(p, 'utf8'));
   assert.equal(result.nodes, 3);
   assert.equal(result.skipped, 0);
-  assert.deepEqual(JSON.parse(before[0]), buildKnowledge(root));
+  const { builder, ...saved } = JSON.parse(before[0]);
+  assert.equal(typeof builder, 'string');
+  assert.deepEqual(saved, buildKnowledge(root));
   assert.doesNotMatch(before[1], /<script>alert|<img src=x/);
   assert.match(before[1], /connect-src 'none'/);
   const scripts = [...before[1].matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g)];
@@ -426,4 +428,54 @@ test('without a usable clone the graph keeps local standards and lists no polici
   const fallback = buildKnowledge(missing.root);
   assert.deepEqual(fallback.policies, []);
   assert.ok(fallback.external.some((e) => e.target === 'standards/description.md' && e.type === 'governed-by'));
+});
+
+// --- T4b: queries reuse the saved index while page hashes still match ---
+
+test('buildKnowledge reuses the saved index while page hashes still match', t => {
+  const root = fixture(t);
+  writeKnowledge(root);
+  const savedPath = join(root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  saved.nodes[0].title = 'CACHED TITLE';
+  writeFileSync(savedPath, JSON.stringify(saved));
+  assert.equal(buildKnowledge(root).nodes[0].title, 'CACHED TITLE');
+});
+
+test('a changed or added page rebuilds instead of reusing the saved index', t => {
+  const root = fixture(t);
+  writeKnowledge(root);
+  const savedPath = join(root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  saved.nodes[0].title = 'CACHED TITLE';
+  writeFileSync(savedPath, JSON.stringify(saved));
+  writeFileSync(join(root, '.devocd', 'PROJECT.md'), '# Project\nChanged body\n');
+  assert.notEqual(buildKnowledge(root).nodes[0].title, 'CACHED TITLE', 'a changed page hash rebuilds');
+  writeFileSync(savedPath, JSON.stringify(saved));
+  makeTree(join(root, '.devocd'), { 'code/extra.md': '# Extra\n' });
+  assert.ok(buildKnowledge(root).nodes.some((n) => n.id === 'code/extra.md'), 'a new page rebuilds');
+});
+
+test('an index saved by other builder code rebuilds', t => {
+  const root = fixture(t);
+  writeKnowledge(root);
+  const savedPath = join(root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  assert.equal(typeof saved.builder, 'string', 'the saved index records its builder');
+  for (const builder of ['an older builder', undefined]) {
+    writeFileSync(savedPath, JSON.stringify({ ...saved, builder, nodes: saved.nodes.map((n, i) => i ? n : { ...n, title: 'STALE' }) }));
+    const graph = buildKnowledge(root);
+    assert.notEqual(graph.nodes[0].title, 'STALE', String(builder));
+    assert.equal('builder' in graph, false);
+  }
+});
+
+test('a changed project registry rebuilds a company graph', t => {
+  const ws = workspace(t, { company: { projects: ['api'] }, projects: { api: {} } });
+  writeKnowledge(ws.root);
+  const statePath = join(ws.root, '.devocd', 'state.json');
+  const state = JSON.parse(readFileSync(statePath, 'utf8'));
+  state.projects.push({ id: 'web', path: 'web', description: '' });
+  writeFileSync(statePath, JSON.stringify(state));
+  assert.ok(buildKnowledge(ws.root).projects.some((p) => p.id === 'web'));
 });
