@@ -152,7 +152,7 @@ function render() {
   for (const node of visible) {
     const p = positions.get(node.id), g = svgElement('g', {tabindex:0,role:'button','aria-label':node.title + ' (' + node.kind + ', ' + freshOf(node.id) + ')'});
     const fresh = freshOf(node.id);
-    g.append(svgElement('circle', {cx:p.x,cy:p.y,r:8,fill: fresh === 'stale' ? '#ff8a8a' : fresh === 'unknown' ? '#c2a86b' : '#72c7ff'}));
+    g.append(svgElement('circle', {cx:p.x,cy:p.y,r:8,fill: fresh === 'stale' ? '#ff8a8a' : fresh === 'unknown' ? '#c2a86b' : '#9be3a5'}));
     const label = svgElement('text', {x:p.x,y:p.y-14,'text-anchor':'middle'}); label.textContent = node.title.slice(0,28); g.append(label);
     g.onclick = () => select(node.id); g.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(node.id); } }; svg.append(g);
   }
