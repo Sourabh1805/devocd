@@ -4,6 +4,7 @@ description: Capture decisions.
 argument-hint: "[scope-path]"
 allowed-tools:
   - Agent(devocd:decision-keeper)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" capture-check *)
   - Read(${CLAUDE_SKILL_DIR}/**)
 ---
 
@@ -22,4 +23,4 @@ perform the same read-only comparison. Do not claim continuous monitoring.
 Return silently when nothing durable changed. Otherwise show the exact proposed
 patch and history entry, then ask for explicit approval before any write. Never
 interpret approval of the underlying architecture as permission to edit docs.
-No Write/Edit or shell command is pre-granted by this skill.
+No Write/Edit is pre-granted; the only command is the read-only history check.

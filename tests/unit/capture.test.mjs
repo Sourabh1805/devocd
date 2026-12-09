@@ -85,8 +85,11 @@ test('capture contracts constrain delegation, approval, durable history and refr
   assert.match(agent, /tools: Read, Glob, Grep/);
   assert.match(agent, /20 relevant files/);
   const skill = read('skills/capture/SKILL.md');
-  assert.doesNotMatch(skill, /^  - (Write|Edit|Bash)/m);
+  assert.doesNotMatch(skill, /^  - (Write|Edit)\b/m);
+  const bashGrants = [...skill.matchAll(/^  - Bash\((.*)\)$/gm)].map((m) => m[1]);
+  assert.deepEqual(bashGrants, ['node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" capture-check *'], 'only the read-only history check');
   const workflow = read('skills/capture/references/workflow.md');
+  assert.match(workflow, /capture-check <owner> <id>/, 'the step runs the history check');
   for (const contract of [/Silence, rejection/, /Concurrent changes require/, /history record\n   first/,
     /including removed text/, /Old entries remain intact/, /Never mark a refresh baseline current/,
     /refuse symlinks/, /Never\n   overwrite an existing history record/]) assert.match(workflow, contract);

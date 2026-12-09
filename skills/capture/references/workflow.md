@@ -39,7 +39,11 @@
    invoke the normal protect workflow (with normal tool permission), or stop.
    Check secrets before persistence. Write the approved immutable history record
    first using Write, then apply only the approved hunks using Edit (Write for a
-   new decisions file). Tools retain normal permission prompts. Never write
+   new decisions file). Before the first README edit, confirm the record with
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" capture-check <owner> <id>`;
+   a refusal means stop and report — the README must not change without its
+   history record. In auto mode this read-only check stands in for the missing
+   permission prompt. Tools retain normal permission prompts. Never write
    startup instructions, state, policy or runtime code in this workflow.
 6. Verify the resulting text against the approved patch and history. On a partial
    failure, report exactly which writes succeeded; never claim an atomic apply.
