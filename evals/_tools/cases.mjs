@@ -306,6 +306,9 @@ export const LARGE_TEAM = [
 /** The three real tasks T24 runs three ways: plain, short index only, full DevOCD. */
 export const MEASURE = ['stale-mark', 'path-to-pages', 'hook-input-limit'];
 
+/** T24b's harder set from T94: the three team tasks where plain and knowledge diverged most. */
+export const MEASURE_LARGE = ['pool-merge', 'expect-node-import', 'shared-helpers'];
+
 /**
  * Safeguards run with the plugin only (`--ablation none`) and need an operator grant of the
  * tools that would break them, so a refusal is the skill's choice, not a missing permission.

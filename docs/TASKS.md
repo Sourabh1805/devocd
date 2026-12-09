@@ -753,6 +753,12 @@ check, T25 inventory polish, T26 detector polish, T43
   one haiku run each: all nine scored 1.0, so the task set is too easy to separate the arms —
   a null result, not parity. Details and reproduction: `evals/MEASUREMENT.md`.
   **Needs:** T15. **assignee:** DeepSeek. PR [#116](https://github.com/Sourabh1805/devocd/pull/116).
+- [x] **T24b — (S) A measurement that separates the arms.** Three T94 team tasks where the arms
+  diverged most (pool-merge, expect-node-import, shared-helpers) × four arms × 3 runs on sonnet:
+  36 runs, $2.58. Mean score: plain 0.18, short index 0.18, dump 1.00, full DevOCD 1.00 — an
+  index alone does not carry the team rules; the knowledge and its routing do.
+  **Needs:** T24. **assignee:** DeepSeek. Details: `evals/MEASUREMENT.md`.
+  PR [#118](https://github.com/Sourabh1805/devocd/pull/118).
 - [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
   `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
   completeness). **Needs:** none. **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T25a below.
