@@ -22,7 +22,8 @@
    do not create cycles. Conflicting successors require clarification, not a
    last-write-wins guess. An investigation hypothesis is not an accepted rule.
 4. Preview all edits and a new `.devocd/decision-history/<unique-id>.md` record.
-   The record contains date, scope, approval reference, rationale, target paths,
+   The id is 1-64 letters, digits, `.`, `_` or `-`, starting with a letter or digit
+   (for example `2026-12-09-D-0003`); `capture-check` refuses any other. The record contains date, scope, approval reference, rationale, target paths,
    exact before/after hunks (including removed text), and decision IDs. Never
    overwrite an existing history record. Explain when README is tracked: this is
    a narrowly approved documentation edit, not permission to stage or commit.
