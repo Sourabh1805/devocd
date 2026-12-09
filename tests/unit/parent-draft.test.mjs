@@ -76,6 +76,15 @@ test('install reruns keep a recorded policy repo unless the draft removes it exp
   assert.equal(JSON.parse(readFileSync(join(dir, '.devocd/state.json'), 'utf8')).policyRepo, null);
 });
 
+test('state and the parent are only written from a *.draft.json file', () => {
+  const { dir, state, parent } = installed();
+  assert.throws(() => applyDraft(dir, join(dir, '.devocd', 'state.json')), { code: 'USAGE' });
+  writeFileSync(join(dir, '.devocd', 'state.json.tmp'), JSON.stringify(company()));
+  assert.throws(() => applyDraft(dir, join(dir, '.devocd', 'state.json.tmp')), { code: 'USAGE' });
+  assert.deepEqual(readFileSync(join(dir, '.devocd', 'state.json')), state, 'state untouched');
+  assert.deepEqual(readFileSync(join(dir, 'CLAUDE.md')), parent, 'parent untouched');
+});
+
 test('a draft works on a fresh folder', () => {
   const dir = tmp();
   makeTree(dir, { [DRAFT]: JSON.stringify(company()) });

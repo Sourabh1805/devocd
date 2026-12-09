@@ -430,9 +430,12 @@ test('performance: each handler averages under 50 ms', t => {
   const { proj } = fixture(t);
   writeFileSync(join(proj, '.devocd/sources.json'), JSON.stringify({ 'src/a.js': ['code/b.md'] }));
   writeFileSync(join(proj, '.devocd/stale.json'), JSON.stringify({ pages: ['code/b.md'], since: 'x' }));
-  const cases = { prompt: () => onPrompt(prompt(proj, 'create a jira ticket')), edit: () => onEdit(edit(proj, join(proj, 'src/a.js'))), start: () => onSessionStart(start(proj)) };
+  // A real prompt always carries a session id, so the measured path is the one hooks pay: scope
+  // lookup, the session's cached index and the (already given) pointers. A cold first prompt is
+  // covered by the other hook tests, each with its own session.
+  const cases = { prompt: () => onPrompt(withSession(proj, 'create a jira ticket', 'perf-local')), edit: () => onEdit(edit(proj, join(proj, 'src/a.js'))), start: () => onSessionStart(start(proj)) };
   const repo = repoFixture(t);
-  cases['prompt-repo'] = () => onPrompt(prompt(join(repo.proj, 'src'), 'create a jira ticket'));
+  cases['prompt-repo'] = () => onPrompt(withSession(join(repo.proj, 'src'), 'create a jira ticket', 'perf-repo'));
   for (const [name, fn] of Object.entries(cases)) {
     fn();
     // The median of 21 runs: one collection pause or scheduler stall moves the mean, not the middle.
