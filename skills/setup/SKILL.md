@@ -38,10 +38,10 @@ change the working folder.
    `devocd:install` with the handoff answers file. Existing valid company state is
    reused; invalid state must be reported, not overwritten. Respect the install
    draft and approval workflow. Stop if it fails or remains unapproved.
-2. For each selected project sequentially, invoke `devocd:add-project` with its
-   path and, in Fast mode, its handoff answers file. Its knowledge-builder creates
-   the nested module and runtime flow drafts. Follow its argument rules, source
-   handling, approval, backups and checks. Do not grant commands yourself.
+2. Invoke `devocd:add-project` for the selected projects in parallel, at most four
+   at a time, approving one unit at a time. Each gets its path and Fast-mode answers
+   file; its knowledge-builder creates the drafts. Follow its argument rules and
+   approvals. Do not grant commands yourself.
 3. Invoke `devocd:check` on the company and each selected project. Report completed,
    failed and skipped projects separately. Preserve existing registrations on rerun.
    Never run source commands merely to discover a project. Report failures and
