@@ -693,6 +693,7 @@ check, T25 inventory polish, T26 detector polish, T43
   `edits.jsonl` has an edit newer than the last reminder; it records that time in
   `.devocd/journal/capture-reminder.json`, so a scope with no edits since the last nudge stays
   quiet. **Needs:** T13. **assignee:** DeepSeek.
+  PR [#113](https://github.com/Sourabh1805/devocd/pull/113).
   A live ten-conversation-turn trial remains outstanding; deterministic hook-event
   replay is not a live trial.
 - [x] **T15 — Slim the always-on files.** The parent keeps the name, hard prohibitions and
