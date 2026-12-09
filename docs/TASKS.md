@@ -657,7 +657,7 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T8 — Retrieval evaluation set.** A fixed unit fixture answers "why are END events ignored",
   "can moving a folder lose state" and "why do normal discounts fail": each page must stay in the
   search and route top 3 and be the trace leaf, so ranking drift is a regression. **Needs:** T7.
-  **assignee:** DeepSeek.
+  **assignee:** DeepSeek. PR [#112](https://github.com/Sourabh1805/devocd/pull/112).
 - [x] **T9 — `trace` command.** `trace <source-path | words>` returns the leaf page, the
   parent chain, governing policy files, relevant decisions, per-page freshness and the
   next hop. **Needs:** T4. **assignee:** — Done: `devocd trace` (path and words modes, chain, policies, per-page freshness; returns the decisions page as a pointer; per-path relevant decisions come with T21); canonical resolver integration comes with T22.
