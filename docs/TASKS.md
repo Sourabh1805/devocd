@@ -751,7 +751,7 @@ check, T25 inventory polish, T26 detector polish, T43
   loads is 187 tokens. Three real tasks ran three ways (`plain`, short index only, full DevOCD),
   one haiku run each: all nine scored 1.0, so the task set is too easy to separate the arms —
   a null result, not parity. Details and reproduction: `evals/MEASUREMENT.md`.
-  **Needs:** T15. **assignee:** DeepSeek.
+  **Needs:** T15. **assignee:** DeepSeek. PR [#116](https://github.com/Sourabh1805/devocd/pull/116).
 - [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
   `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
   completeness). **Needs:** none. **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T25a below.
