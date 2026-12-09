@@ -689,8 +689,10 @@ check, T25 inventory polish, T26 detector polish, T43
   registration. Canonical plugin entry guard, malformed/linked-state refusal and
   ten-event subprocess replay covered. Stop means end of response, not task completion.
   Explicit capture and approval/history remain available. No T13 dependency.
-- [ ] **T14b — Journal-gated reminders.** Fire only when the T13 journal shows edits
-  in scope since the last nudge. **Needs:** T13. **assignee:** —
+- [x] **T14b — Journal-gated reminders.** The end-of-turn reminder fires only when the scope's
+  `edits.jsonl` has an edit newer than the last reminder; it records that time in
+  `.devocd/journal/capture-reminder.json`, so a scope with no edits since the last nudge stays
+  quiet. **Needs:** T13. **assignee:** DeepSeek.
   A live ten-conversation-turn trial remains outstanding; deterministic hook-event
   replay is not a live trial.
 - [x] **T15 — Slim the always-on files.** The parent keeps the name, hard prohibitions and
