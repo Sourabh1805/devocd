@@ -45,3 +45,39 @@ claude plugin eval . --scaffold --trust-plugin --case "stale-mark-*" --ablation 
 
 Results land in `evals/results/<timestamp>/` (git-ignored). The `-short` cases are generated from
 `MEASURE` in `_tools/cases.mjs`; the other paired cases are unchanged.
+
+## T24b — the harder rerun (2026-12-09)
+
+The first run was a null result because the tasks were too easy. This rerun uses the three
+team tasks where T94's arms diverged most (`large-team-pool-merge`,
+`large-team-expect-node-import`, `large-team-shared-helpers`), T94's model (sonnet), and
+**three runs per case**. Each task runs four arms: `plain`, `short` (only the large repository's
+`PROJECT.md` index pasted), `dump` (T94's hand-written CLAUDE.md arm), `devocd` (startup pointer).
+**36 runs, $2.58 total.**
+
+| Task | plain | short index | dump | full DevOCD |
+| --- | --- | --- | --- | --- |
+| `large-team-pool-merge` | 0.00 | 0.00 | 1.00 | **1.00** |
+| `large-team-expect-node-import` | 0.33 | 0.33 | 1.00 | **1.00** |
+| `large-team-shared-helpers` | 0.22 | 0.22 | 1.00 | **1.00** |
+| mean | 0.18 | 0.18 | 1.00 | **1.00** |
+
+Every arm reproduced its T94 shape: the plain assistant scores 0–0.33 on the team rules, and
+full DevOCD scores 1.00 on all three tasks, with the same score in every one of its three runs.
+The short-index arm is indistinguishable from plain — a page index alone, with no routing
+pointer or knowledge text, does not carry the team rules — so the gain is from the knowledge and
+its routing, not from the mere presence of an index.
+
+Cost per task: pool-merge $0.888, expect-node-import $1.026, shared-helpers $0.668.
+
+Reproduce:
+
+```text
+claude plugin eval . --scaffold --trust-plugin --case "large-team-pool-merge-*" --ablation none \
+  --runs 3 --model sonnet --max-cost-usd 2 -j 4 --json out.json --no-publish
+# repeat for large-team-expect-node-import-* and large-team-shared-helpers-*
+```
+
+The three `-short` team cases are generated from `MEASURE_LARGE` in `_tools/cases.mjs`; the
+existing plain/dump/devocd cases are unchanged.
+
