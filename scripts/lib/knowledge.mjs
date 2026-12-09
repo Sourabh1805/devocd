@@ -70,6 +70,17 @@ function companyStateOf(/** @type {string} */ root) {
 }
 
 
+/** @type {string | null} */
+let builderCache = null;
+/** A hash of the code that turns pages into a graph; the saved index records the one that built it. */
+function builderStamp() {
+  builderCache ??= createHash('sha256')
+    .update(readFileSync(new URL(import.meta.url)))
+    .update(readFileSync(new URL('./pagemeta.mjs', import.meta.url)))
+    .digest('hex');
+  return builderCache;
+}
+
 /**
  * The saved graph in `.devocd/knowledge.json`, or null when it cannot be trusted: a saved page
  * whose hash no longer matches, a page added or removed, a skipped page (nothing to verify), a
@@ -84,6 +95,9 @@ function knowledgeCache(/** @type {string} */ root, /** @type {string} */ base) 
     if (text === null || text.length > 8 * 1024 * 1024) return null;
     const graph = JSON.parse(text);
     if (!graph || graph.version !== 3 || !Array.isArray(graph.nodes) || !Array.isArray(graph.skipped) || !Array.isArray(graph.external)) return null;
+    // An index saved by other builder code (an upgrade, a fix) may differ for the same pages.
+    if (graph.builder !== builderStamp()) return null;
+    delete graph.builder;
     if (graph.skipped.length) return null;
     if (usablePolicyRepo(companyStateOf(root))) return null;
     const files = walkFiles(base, (path, name) => name.startsWith('.') ||
@@ -336,7 +350,7 @@ export function writeKnowledge(dir, { fault } = {}) {
   for (const path of paths) checkTarget(path);
   if (insideWorkTree(dir)) assertNotTracked(dir, paths.map((path) => toPosix(relative(resolve(dir), path))));
   // sources.json is a small source-to-pages map so the edit hook never parses knowledge.json.
-  const contents = [JSON.stringify(graph, null, 2) + '\n', renderKnowledge(graph), JSON.stringify(graph.sources ?? {}) + '\n'];
+  const contents = [JSON.stringify({ ...graph, builder: builderStamp() }, null, 2) + '\n', renderKnowledge(graph), JSON.stringify(graph.sources ?? {}) + '\n'];
   for (const path of paths) prepareTarget(path);
   writeFilesAtomic(paths.map((path, i) => ({ path, content: contents[i] })), fault);
   const result = { files: paths.slice(0, 2).map(toPosix), nodes: graph.nodes.length, edges: graph.edges.length, skipped: graph.skipped.length };
