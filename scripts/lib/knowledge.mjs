@@ -8,6 +8,7 @@ import { isHeaderKeyLine, parsePageMeta } from './pagemeta.mjs';
 import { scanSecrets } from './secrets.mjs';
 import { usablePolicyRepo } from './policyrepo.mjs';
 import { renderKnowledge } from './knowledge-view.mjs';
+import { inventoryKnowledge } from './inventory.mjs';
 import { estimateTokens } from './tokens.mjs';
 import { rankPages } from './search.mjs';
 import { writeRuleStubs } from './rules.mjs';
@@ -350,7 +351,11 @@ export function writeKnowledge(dir, { fault } = {}) {
   for (const path of paths) checkTarget(path);
   if (insideWorkTree(dir)) assertNotTracked(dir, paths.map((path) => toPosix(relative(resolve(dir), path))));
   // sources.json is a small source-to-pages map so the edit hook never parses knowledge.json.
-  const contents = [JSON.stringify({ ...graph, builder: builderStamp() }, null, 2) + '\n', renderKnowledge(graph), JSON.stringify(graph.sources ?? {}) + '\n'];
+  // The viewer marks a page stale when its cited source changed, so it needs the inventory trace
+  // uses; when that inventory cannot be built, every page shows unknown instead of failing.
+  let inventory;
+  try { inventory = inventoryKnowledge(resolve(dir)); } catch { inventory = undefined; }
+  const contents = [JSON.stringify({ ...graph, builder: builderStamp() }, null, 2) + '\n', renderKnowledge(graph, { inventory }), JSON.stringify(graph.sources ?? {}) + '\n'];
   for (const path of paths) prepareTarget(path);
   writeFilesAtomic(paths.map((path, i) => ({ path, content: contents[i] })), fault);
   const result = { files: paths.slice(0, 2).map(toPosix), nodes: graph.nodes.length, edges: graph.edges.length, skipped: graph.skipped.length };

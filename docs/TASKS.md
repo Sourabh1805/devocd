@@ -661,9 +661,12 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T9 — `trace` command.** `trace <source-path | words>` returns the leaf page, the
   parent chain, governing policy files, relevant decisions, per-page freshness and the
   next hop. **Needs:** T4. **assignee:** — Done: `devocd trace` (path and words modes, chain, policies, per-page freshness; returns the decisions page as a pointer; per-path relevant decisions come with T21); canonical resolver integration comes with T22.
-- [ ] **T10 — Viewer upgrade.** Show edge types and node kinds, freshness badges and a
-  hierarchical layout, and drop the 60-node cap by paging through scopes.
-  **Needs:** T4, T7. **assignee:** —
+- [x] **T10 — Viewer upgrade.** Results and connections show each page's kind and every edge's
+  type; the detail line carries kind and freshness; the diagram colours current/stale/unknown
+  pages from the inventory the index was built from and a legend names kinds, link types and
+  states; the layout is one row per scope depth; the 60-node diagram cap is replaced by pages of
+  50 inside the current scope with Previous/Next controls. **Needs:** T4, T7. **assignee:**
+  DeepSeek. PR [#114](https://github.com/Sourabh1805/devocd/pull/114).
 
 ### Stage 3 — Delivery at the moment of need (the leaf-first stage)
 
