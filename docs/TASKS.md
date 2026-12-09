@@ -322,7 +322,7 @@ only after an equivalent behavioural check exists and fails without the safeguar
   removed, and clean-draft, backup, protect and refresh-complete are covered by their own library
   tests. Those two wording rows are deleted; backup, protect and refresh-complete had no wording
   rows. Model-only rows still need T66. **Needs:** T60, T66 (for model-only rows).
-  **assignee:** DeepSeek.
+  **assignee:** DeepSeek. PR [#110](https://github.com/Sourabh1805/devocd/pull/110).
 - [x] **T61 — Table tests.** Near-identical cases (parent-draft refusals, split, protect,
   settings, CLI exit codes) become one table each. Unblocked 2026-11-23: T72 is paused, and
   it runs after T63 (shared files). **Needs:** T63. **assignee:** DeepSeek. Brief:
