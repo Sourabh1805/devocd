@@ -720,6 +720,7 @@ check, T25 inventory polish, T26 detector polish, T43
   approved `.devocd/decision-history/<id>.md` exists as a regular, non-empty UTF-8 file before
   the first README edit; the capture skill runs it after writing the record and stops on a
   refusal, since auto mode may show no permission prompt. **Needs:** none. **assignee:** DeepSeek.
+  PR [#109](https://github.com/Sourabh1805/devocd/pull/109).
 - **T21** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 
 ### Stage 6 — Converge with the canonical model
