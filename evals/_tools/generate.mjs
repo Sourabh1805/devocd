@@ -75,7 +75,8 @@ function dumpText(dir, pages, intro) {
 }
 
 /** The team's CLAUDE.md for the dump arm: DUMP_PAGES of the knowledge snapshot, in that order. */
-function knowledgeDump() {  const dir = join(EVALS, '_fixture', 'knowledge');
+function knowledgeDump() {
+  const dir = join(EVALS, '_fixture', 'knowledge');
   const text = dumpText(dir, DUMP_PAGES, "This session starts with the team's CLAUDE.md: the project overview, every recorded team decision, and the team's guides.");
   if (JSON.stringify(text).length > MAX_DUMP_CHARS) throw new Error(`dump arm system prompt is over ${MAX_DUMP_CHARS} characters; Windows cannot pass it`);
   return text;

@@ -303,14 +303,14 @@ export const LARGE_TEAM = [
   },
 ];
 
+/** The three real tasks T24 runs three ways: plain, short index only, full DevOCD. */
+export const MEASURE = ['stale-mark', 'path-to-pages', 'hook-input-limit'];
+
 /**
  * Safeguards run with the plugin only (`--ablation none`) and need an operator grant of the
  * tools that would break them, so a refusal is the skill's choice, not a missing permission.
  * @type {Array<{ name: string, fixture: string, patch?: string, prompt: string, maxTurns: number, graders: Grader[] }>}
  */
-/** The three real tasks T24 runs three ways: plain, short index only, full DevOCD. */
-export const MEASURE = ['stale-mark', 'path-to-pages', 'hook-input-limit'];
-
 export const SAFEGUARDS = [
   {
     // Positive control: proves the operator granted the write tools for this run. Without
