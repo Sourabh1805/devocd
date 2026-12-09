@@ -16,6 +16,10 @@ function fixture(t) {
     '.devocd/code/discounts.md': '# Discounts\nNormal discounts fail when the charge type is missing from ChargeKind.\n',
     '.devocd/guides/retries.md': '# Retries\nRetry a payment twice before failing it.\n',
     '.devocd/guides/testing.md': '# Tests\nRun the unit tests for a change.\n',
+    // Near misses: each shares words with one question, so only a real ranking puts the target first.
+    '.devocd/guides/event-log.md': '# Event log\nEvents are written to the log; START and END markers frame each run.\n',
+    '.devocd/flows/folder-sync.md': '# Folder sync\nSyncing a folder keeps its state in the registry.\n',
+    '.devocd/code/charges.md': '# Charges\nA charge type names how a discount is billed.\n',
   });
   return root;
 }
@@ -31,9 +35,9 @@ for (const c of CASES) {
     const root = fixture(t);
     const graph = buildKnowledge(root);
     const search = searchKnowledge(graph, c.query).slice(0, 3).map((r) => r.id);
-    assert.ok(search.includes(c.page), `search top 3: ${JSON.stringify(search)}`);
+    assert.equal(search[0], c.page, `search first: ${JSON.stringify(search)}`);
     const route = routeKnowledge(graph, c.query).results.slice(0, 3).map((r) => r.id);
-    assert.ok(route.includes(c.page), `route top 3: ${JSON.stringify(route)}`);
+    assert.equal(route[0], c.page, `route first: ${JSON.stringify(route)}`);
     const trace = traceKnowledge(root, c.query);
     assert.equal(trace.leaf?.id, c.page, `trace leaf: ${trace.leaf?.id}`);
   });
