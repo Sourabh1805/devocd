@@ -88,7 +88,24 @@ export function detectDependencies(root) {
 
   const gomod = read(root, 'go.mod');
   if (gomod) {
-    for (const m of gomod.matchAll(/^\s*replace\s+(\S+)(?:\s+\S+)?\s*=>\s*(\.\.?\/\S*)/gm)) add({ name: m[1], kind: 'local-path', path: m[2], source: 'go.mod' });
+    // `replace` comes as single lines or in a parenthesised block. A plain `require` is a module
+    // proxy (registry) dependency and stays out, like npm or PyPI packages; a `replace` is the
+    // explicit source redirect: a local path, or another module (a fork) as a git dependency.
+    let block = '';
+    for (const raw of gomod.split(/\r?\n/)) {
+      const line = raw.replace(/\/\/.*$/, '').trim();
+      if (!line) continue;
+      const open = /^(require|replace|exclude|retract)\s*\($/.exec(line);
+      if (open) { block = open[1]; continue; }
+      if (line === ')') { block = ''; continue; }
+      const replace = /^replace\s+(.+)$/.exec(line) ?? (block === 'replace' ? /^(.+)$/.exec(line) : null);
+      if (!replace) continue;
+      const m = /^(\S+)(?:\s+v\S+)?\s*=>\s*(\S+)(?:\s+(v\S+))?$/.exec(replace[1].trim());
+      if (!m) continue;
+      const [, from, to, version] = m;
+      if (to.startsWith('./') || to.startsWith('../')) add({ name: from, kind: 'local-path', path: to, source: 'go.mod' });
+      else add({ name: from, kind: 'git-dep', ref: version ? `${to}@${version}` : to, source: 'go.mod' });
+    }
   }
 
   const composerText = read(root, 'composer.json');
@@ -111,7 +128,7 @@ export function detectDependencies(root) {
   }
 
   // Nested repositories: separate projects vendored or cloned inside this one.
-  walk(root, {
+  const nested = walk(root, {
     maxEntries: 5000, order: 'directory-stack', sortEntries: false,
     onReadError: () => {}, onEntry: (_, entry) => entry.isDirectory(),
     skipDir: (id, name) => {
@@ -126,7 +143,7 @@ export function detectDependencies(root) {
     .map(d => JSON.parse(JSON.stringify(d)))
     .sort((a, b) => a.name.localeCompare(b.name) || a.kind.localeCompare(b.kind));
   const { artifacts, truncated } = detectArtifacts(root);
-  return { dependencies, artifacts, artifactsTruncated: truncated };
+  return { dependencies, artifacts, artifactsTruncated: truncated, nestedTruncated: nested.truncated };
 }
 
 /** Case-insensitive path comparison on Windows, like the rest of the CLI. */
