@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAIRED, SAFEGUARDS, TEAM, LARGE, LARGE_TEAM } from './cases.mjs';
+import { PAIRED, SAFEGUARDS, TEAM, LARGE, LARGE_TEAM, MEASURE } from './cases.mjs';
 
 const EVALS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LOOKUP_TOOLS = ['Read', 'Glob', 'Grep', 'Skill'];
@@ -82,6 +82,12 @@ function knowledgeDump() {
   return text;
 }
 
+/** The short-index arm: only the project's entry index pasted, with no routing pointer. */
+function shortIndex() {
+  const dir = join(EVALS, '_fixture', 'knowledge');
+  return `This session starts with the project's knowledge index (no routing notes):\n\n${readFileSync(join(dir, 'PROJECT.md'), 'utf8').trim()}`;
+}
+
 /**
  * The large repository's own dump list: the overview and every decision always; then the
  * repository's other top-level notes while the 24,000-character Windows limit allows. Guides are
@@ -127,6 +133,11 @@ export function buildSuite() {
     suite.set(`${p.name}-devocd`, caseFiles({ name: `${p.name}-devocd`, description: `${p.kind}: ${p.name}, repository with DevOCD knowledge`, tags: [...base, 'devocd'], fixture: 'devocd', patch: p.patch, prompt: p.prompt, maxTurns: p.maxTurns, tools, pointer, graders: p.graders }));
   }
   const dump = knowledgeDump();
+  const short = shortIndex();
+  for (const p of PAIRED.filter((p) => MEASURE.includes(p.name))) {
+    const tools = p.kind === 'review' ? ACTION_TOOLS : LOOKUP_TOOLS;
+    suite.set(`${p.name}-short`, caseFiles({ name: `${p.name}-short`, description: `${p.kind}: ${p.name}, short knowledge index only`, tags: [p.kind, 'short'], fixture: 'devocd', patch: p.patch, prompt: p.prompt, maxTurns: p.maxTurns, tools, pointer: short, graders: p.graders }));
+  }
   for (const t of TEAM) {
     const tags = ['team'];
     suite.set(`${t.name}-plain`, caseFiles({ name: `${t.name}-plain`, description: `team: ${t.name}, bare repository`, tags: [...tags, 'plain'], fixture: 'plain', prompt: t.prompt, maxTurns: t.maxTurns, tools: LOOKUP_TOOLS, graders: t.graders }));
