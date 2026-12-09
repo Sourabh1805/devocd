@@ -717,6 +717,7 @@ check, T25 inventory polish, T26 detector polish, T43
   top-level folder the inventory names (root-level files as their own batch), runs them in
   parallel, merges their drafts, coverage and gaps, and reports a failed or missing builder for
   its folder instead of counting it covered. **Needs:** T3. **assignee:** DeepSeek.
+  PR [#115](https://github.com/Sourabh1805/devocd/pull/115).
 - [ ] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
   parallel while keeping approvals sequential, and refresh/add-project run as forked subagents.
   **Needs:** T18. **assignee:** —
