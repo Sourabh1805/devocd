@@ -721,7 +721,7 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
   parallel, at most four at once, while asking one approval at a time; refresh and add-project
   run their builders as forked subagents with their own context. **Needs:** T18.
-  **assignee:** DeepSeek.
+  **assignee:** DeepSeek. PR [#117](https://github.com/Sourabh1805/devocd/pull/117).
 
 ### Stage 5 — Smarter skills on top of the index
 
