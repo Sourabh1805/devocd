@@ -316,13 +316,13 @@ only after an equivalent behavioural check exists and fails without the safeguar
   and stay until T60b replaces each with a behavioural check. **Needs:** none.
   **assignee:** DeepSeek. Brief: [docs/briefs/T60.md](briefs/T60.md).
   PR [#73](https://github.com/Sourabh1805/devocd/pull/73).
-- [ ] **T60b — Behavioural checks for skill safeguards.** For each safeguard row: a
-  deterministic helper test where code enforces it (draft apply, clean-draft, backup,
-  protect, refresh-complete), or a recorded scenario in the live suite where only the
-  model enforces it. Each new check is shown failing without the safeguard; only then
-  is its wording row removed. Deterministic checks can land in M1b; model-only rows
-  need T66. **Needs:** T60, T66 (for model-only rows).
-  **assignee:** —
+- [x] **T60b — Behavioural checks for skill safeguards (code-checked part).** `applyDraft` now has
+  a test that state and the parent are written only from a `*.draft.json` (nothing changes
+  otherwise), shown failing with the guard removed; the existing draft test asserts the draft is
+  removed, and clean-draft, backup, protect and refresh-complete are covered by their own library
+  tests. Those two wording rows are deleted; backup, protect and refresh-complete had no wording
+  rows. Model-only rows still need T66. **Needs:** T60, T66 (for model-only rows).
+  **assignee:** DeepSeek.
 - [x] **T61 — Table tests.** Near-identical cases (parent-draft refusals, split, protect,
   settings, CLI exit codes) become one table each. Unblocked 2026-11-23: T72 is paused, and
   it runs after T63 (shared files). **Needs:** T63. **assignee:** DeepSeek. Brief:
