@@ -666,7 +666,7 @@ check, T25 inventory polish, T26 detector polish, T43
   pages from the inventory the index was built from and a legend names kinds, link types and
   states; the layout is one row per scope depth; the 60-node diagram cap is replaced by pages of
   50 inside the current scope with Previous/Next controls. **Needs:** T4, T7. **assignee:**
-  DeepSeek.
+  DeepSeek. PR [#114](https://github.com/Sourabh1805/devocd/pull/114).
 
 ### Stage 3 — Delivery at the moment of need (the leaf-first stage)
 
