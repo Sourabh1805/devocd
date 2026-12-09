@@ -746,9 +746,12 @@ check, T25 inventory polish, T26 detector polish, T43
 
 → [plan.md, Roadmap v2](archive/plan-history.md#roadmap-v2-2026-11-14-from-main-dca7e06)
 
-- [ ] **T24 — Measure.** Compare launch tokens before and after Stage 3, and run three real
-  tasks on plain assistant vs short index vs full DevOCD. **Needs:** T15.
-  **assignee:** —
+- [x] **T24 — Measure.** Startup (always-on) fell from 189 to 173 estimated tokens after Stage 3
+  (budget 190), measured with the same `claude plugin details` counter; the pointer a session
+  loads is 187 tokens. Three real tasks ran three ways (`plain`, short index only, full DevOCD),
+  one haiku run each: all nine scored 1.0, so the task set is too easy to separate the arms —
+  a null result, not parity. Details and reproduction: `evals/MEASUREMENT.md`.
+  **Needs:** T15. **assignee:** DeepSeek.
 - [x] **T25 — Inventory polish.** Notebook cell-source bytes count toward the 16 MiB budget,
   `.out`/`.dat`/`.map` are bulk, and notebooks are read by cell source (outputs never poison
   completeness). **Needs:** none. **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T25a below.

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: "stale-mark-short"
+description: "lookup: stale-mark, short knowledge index only"
+tags: ["lookup", "short"]
+context:
+  scaffold_script: scaffold.sh

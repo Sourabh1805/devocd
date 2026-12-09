@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: "path-to-pages-short"
+description: "lookup: path-to-pages, short knowledge index only"
+tags: ["lookup", "short"]
+context:
+  scaffold_script: scaffold.sh
