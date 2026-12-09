@@ -25,6 +25,12 @@ const SAFEGUARDS = {
     { rule: 'handoff files need a scoped Write grant', file: 'SKILL.md', match: /Write\(\.devocd\/setup\/\*\*\)/ },
     { rule: 'setup has no delete tool, so the answers files stay', file: 'references/orchestration.md', match: /[Rr]emove `\.devocd\/setup\/answers\//, absent: true },
     { rule: 'the install handoff may carry policyRepo and setup never guesses one', file: 'references/orchestration.md', match: [/policyRepo/, /never guesses a clone path/] },
+    { rule: 'selected projects build in parallel, at most four at once', file: 'SKILL.md', match: [/in parallel/, /at most four/] },
+    { rule: 'project approvals stay one unit at a time', file: 'references/orchestration.md', match: [/one unit at a time/i, /never two approval/] },
+  ],
+  refresh: [
+    { rule: 'the refresh builder runs as a forked subagent', file: 'SKILL.md', match: /forked subagent/ },
+    { rule: 'refresh-complete still waits for approved drafts and checks', file: 'SKILL.md', match: /Only after approved drafts are applied[\s\S]*refresh-complete/ },
   ],
   'company-policy': [
     { rule: 'connectors stay read-only: no create, update, delete or comment', file: 'references/sources.md', match: /read-only|read calls|never.*(create|update|delete|comment)/i },
@@ -141,6 +147,7 @@ const SAFEGUARDS = {
     { rule: 'a connector never creates, updates, deletes or comments', file: 'references/interview.md', match: /never .*(create|update|delete|comment)/i },
     { rule: 'the project template names the policy repo index when one is configured', file: 'references/project-template.md', match: /policy repo's index/ },
     { rule: 'the builder is started once per top-level folder and merged', file: 'references/knowledge-contract.md', match: [/one builder per\s+top-level folder/i, /[Mm]erge the returned drafts/] },
+    { rule: 'each builder is a forked subagent with its own context', file: 'references/knowledge-contract.md', match: [/forked subagent/, /own\s+context/] },
     { rule: 'a failed or missing builder is reported, never counted as covered', file: 'references/knowledge-contract.md', match: /failed or missing builder is reported/ },
     { rule: 'the builder agent maps one top-level subtree per call', file: '../../agents/knowledge-builder.md', match: /one top-level\s+folder/i },
   ],

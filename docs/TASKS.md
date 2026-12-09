@@ -718,9 +718,10 @@ check, T25 inventory polish, T26 detector polish, T43
   parallel, merges their drafts, coverage and gaps, and reports a failed or missing builder for
   its folder instead of counting it covered. **Needs:** T3. **assignee:** DeepSeek.
   PR [#115](https://github.com/Sourabh1805/devocd/pull/115).
-- [ ] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
-  parallel while keeping approvals sequential, and refresh/add-project run as forked subagents.
-  **Needs:** T18. **assignee:** —
+- [x] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
+  parallel, at most four at once, while asking one approval at a time; refresh and add-project
+  run their builders as forked subagents with their own context. **Needs:** T18.
+  **assignee:** DeepSeek.
 
 ### Stage 5 — Smarter skills on top of the index
 

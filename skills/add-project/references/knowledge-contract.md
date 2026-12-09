@@ -11,7 +11,8 @@ foreground to `devocd:knowledge-builder`, passing the absolute project and plugi
 roots, answers, preflight, and the complete inventory. Start one builder per
 top-level folder the inventory names (its immediate child directories; root-level
 files are their own batch), each with that subtree's batch, and run them in
-parallel, accounting for every batch. Merge the returned drafts, coverage and gaps;
+parallel, accounting for every batch. Each builder is a forked subagent with its own
+context and returns only its subtree's drafts. Merge the returned drafts, coverage and gaps;
 a failed or missing builder is reported for its folder and never counted as
 covered. Read the merged drafts; incorporate them into the normal approval and
 write steps. If delegation is unavailable, report it and stop before writing; do

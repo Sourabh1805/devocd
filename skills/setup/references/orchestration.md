@@ -40,14 +40,18 @@ per-unit draft approval is never pre-answered:
   and its draft summary lists the proposed approved command names, so the
   per-project draft approval is what covers them.
 
-Invoke `devocd:install .devocd/setup/answers/install.json`, then per project
-`devocd:add-project <path> .devocd/setup/answers/<id>.json`. Each skill shows its
-draft and asks its one approval question (an answers file without an `approval`
-field asks interactively instead of stopping). In "Ask me per project" mode,
-write no per-project answers files.
+Invoke `devocd:install .devocd/setup/answers/install.json`, then
+`devocd:add-project` for the projects **in parallel**, at most four at a time
+(sequential when the host runs subagents serially). Each skill shows its draft and
+asks its one approval question (an answers file without an `approval` field asks
+interactively instead of stopping); ask those approvals one unit at a time,
+finishing one project's approval before asking for the next — never two approval
+questions at once. In "Ask me per project" mode, write no per-project answers
+files.
 
 Expected interactions for N projects: 1 upfront round + 1 install approval +
-N project approvals. Leave the handoff files in place afterwards: they sit under
+N project approvals, with at most four project builds running at once. Leave the
+handoff files in place afterwards: they sit under
 `.devocd/`, which protect keeps out of git, and a rerun resumes from the same
 choices instead of asking again.
 
