@@ -62,6 +62,26 @@ test('the reminder needs an edit in scope since the last reminder', t => {
   assert.ok(captureCheckpoint(event(root)), 'a newer edit reminds again');
 });
 
+test('a full-size edit log still reminds', t => {
+  const root = bare(t);
+  const long = `src/${'deep/'.repeat(50)}file.js`;
+  const lines = Array.from({ length: 1000 }, (_, i) => JSON.stringify({ t: now(i - 2000), path: long }));
+  mkdirSync(journalDir(root), { recursive: true });
+  writeFileSync(join(journalDir(root), 'edits.jsonl'), `${lines.join('\n')}\n`);
+  assert.ok(lines.join('\n').length > 256 * 1024, 'the log is past the old read cap');
+  assert.ok(captureCheckpoint(event(root)));
+});
+
+test('a linked reminder marker is never written through', t => {
+  const root = fixture(t);
+  const outside = join(root, 'outside.json');
+  writeFileSync(outside, 'keep');
+  try { symlinkSync(outside, join(journalDir(root), 'capture-reminder.json'), 'file'); }
+  catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') return t.skip('symlink permission unavailable'); throw e; }
+  assert.equal(captureCheckpoint(event(root)), null);
+  assert.equal(readFileSync(outside, 'utf8'), 'keep');
+});
+
 test('a damaged edit log and an opt-out stay quiet', t => {
   const root = fixture(t);
   mkdirSync(journalDir(root), { recursive: true });
