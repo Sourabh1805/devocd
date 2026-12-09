@@ -638,6 +638,7 @@ check, T25 inventory polish, T26 detector polish, T43
   `.devocd/knowledge.json` when every page's sha256 still matches, no page was added or removed,
   no page was skipped, the company registry is unchanged and no policy repo is configured;
   otherwise it rebuilds. **Needs:** T4a. **assignee:** DeepSeek.
+  PR [#111](https://github.com/Sourabh1805/devocd/pull/111).
 - [ ] **T5 — Company graph.** Add project nodes, policy nodes and `depends-on` edges from
   the dependency detector, with cross-project links resolved through the registry.
   **Needs:** T4. **assignee:** —
