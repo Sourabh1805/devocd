@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, writeFileSync, statSync, readFileSync } from 'node:fs';
 import { join, dirname, delimiter } from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -133,4 +134,18 @@ test('Windows cmd shim executes from a spaced installation path', { skip: proces
   assert.equal(result.status, 0, result.stderr || String(result.error));
   assert.deepEqual(JSON.parse(result.stdout), { detected: [], suggestedForApproval: [] });
   assert.equal(shellRun('devocd.cmd no-such-command', fixture).status, 2);
+});
+
+test('knowledge-inventory fingerprints exactly the inventory it prints', t => {
+  const root = tmp(t);
+  mkdirSync(join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'src/a.js'), 'export const a = 1;\n');
+  writeFileSync(join(root, 'CLAUDE.local.md'), '<!-- devocd:begin -->\nStart at PROJECT.md\n<!-- devocd:end -->\n');
+  const r = run(script, ['knowledge-inventory', root]);
+  assert.equal(r.status, 0, r.stderr);
+  const printed = JSON.parse(r.stdout);
+  const { fingerprint, ...inventory } = printed;
+  assert.equal(createHash('sha256').update(JSON.stringify(inventory)).digest('hex'), fingerprint, 'the hash covers the printed inventory');
+  assert.ok(inventory.files.some((f) => f.path === 'src/a.js'), 'a real source is listed');
+  assert.ok(!inventory.files.some((f) => f.path === 'CLAUDE.local.md'), 'the generated startup file is not a source');
 });

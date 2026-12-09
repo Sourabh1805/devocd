@@ -14,13 +14,12 @@ import { preflight } from './lib/preflight.mjs';
 import { splitTeam } from './lib/split.mjs';
 import { reviewDiff } from './lib/reviewdiff.mjs';
 import { buildKnowledge, scopeKnowledge, searchKnowledge, routeKnowledge, writeKnowledge } from './lib/knowledge.mjs';
-import { inventoryKnowledge } from './lib/inventory.mjs';
 import { traceKnowledge, reviewContext } from './lib/trace.mjs';
 import { discoverProjects } from './lib/projects.mjs';
 import { detectCommands } from './lib/commands.mjs';
 import { detectDependencies, resolveProjectLinks } from './lib/deps.mjs';
 import { cleanDraft } from './lib/draft.mjs';
-import { refreshStatus, planRefresh, completeRefresh, baselineRefresh, sourceFingerprint } from './lib/refresh.mjs';
+import { refreshStatus, planRefresh, completeRefresh, baselineRefresh, sourceInventory } from './lib/refresh.mjs';
 import { integrateProject } from './lib/integrations.mjs';
 import { readContextDraft, readContextQuery, loadContext, publishContext, inspectContext } from './lib/context-store.mjs';
 import { resolveContext, affectedContext } from './lib/context-resolver.mjs';
@@ -344,8 +343,11 @@ const COMMANDS = /** @type {Record<string, (args: string[]) => Result>} */ ({
   'knowledge-inventory': (args) => {
     if (args.length !== 1) throw new UsageError('knowledge-inventory needs exactly one folder');
     const dir = realDir(args[0]);
-    // The fingerprint is passed back to refresh-baseline so edits between discovery and approval are never blessed.
-    return { code: 0, out: JSON.stringify({ fingerprint: sourceFingerprint(dir), ...inventoryKnowledge(dir) }, null, 2) };
+    // Print the filtered inventory the fingerprint hashes, so the two always describe the same
+    // sources; the fingerprint is passed back to refresh-baseline so edits between discovery and
+    // approval are never blessed.
+    const { fingerprint, inventory } = sourceInventory(dir);
+    return { code: 0, out: JSON.stringify({ fingerprint, ...inventory }, null, 2) };
   },
   trace: (args) => {
     if (args.length !== 2 || !args[1].trim()) throw new UsageError('trace needs a folder and a non-empty quoted source path or task words');
