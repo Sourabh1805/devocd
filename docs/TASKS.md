@@ -716,9 +716,11 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T19 — pr-review uses the index.** For changed files, `trace` supplies governing
   policies, decisions and module pitfalls, and findings cite the rule and the page.
   **Needs:** T9, T11. **assignee:** —
-- [ ] **T20 — Capture approval check.** A read-only helper verifies the history record
-  exists before the README edit, since auto mode may show no permission prompt.
-  **Needs:** none. **assignee:** —
+- [x] **T20 — Capture approval check.** `capture-check <dir> <id>` (read-only) confirms the
+  approved `.devocd/decision-history/<id>.md` exists as a regular, non-empty UTF-8 file before
+  the first README edit; the capture skill runs it after writing the record and stops on a
+  refusal, since auto mode may show no permission prompt. **Needs:** none. **assignee:** DeepSeek.
+  PR [#109](https://github.com/Sourabh1805/devocd/pull/109).
 - **T21** — moved up: the task itself is in [Road to v1](#road-to-v1-checklist), M2.
 
 ### Stage 6 — Converge with the canonical model

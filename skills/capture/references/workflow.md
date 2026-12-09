@@ -22,7 +22,8 @@
    do not create cycles. Conflicting successors require clarification, not a
    last-write-wins guess. An investigation hypothesis is not an accepted rule.
 4. Preview all edits and a new `.devocd/decision-history/<unique-id>.md` record.
-   The record contains date, scope, approval reference, rationale, target paths,
+   The id is 1-64 letters, digits, `.`, `_` or `-`, starting with a letter or digit
+   (for example `2026-12-09-D-0003`); `capture-check` refuses any other. The record contains date, scope, approval reference, rationale, target paths,
    exact before/after hunks (including removed text), and decision IDs. Never
    overwrite an existing history record. Explain when README is tracked: this is
    a narrowly approved documentation edit, not permission to stage or commit.
@@ -39,7 +40,11 @@
    invoke the normal protect workflow (with normal tool permission), or stop.
    Check secrets before persistence. Write the approved immutable history record
    first using Write, then apply only the approved hunks using Edit (Write for a
-   new decisions file). Tools retain normal permission prompts. Never write
+   new decisions file). Before the first README edit, confirm the record with
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" capture-check <owner> <id>`;
+   a refusal means stop and report — the README must not change without its
+   history record. In auto mode this read-only check stands in for the missing
+   permission prompt. Tools retain normal permission prompts. Never write
    startup instructions, state, policy or runtime code in this workflow.
 6. Verify the resulting text against the approved patch and history. On a partial
    failure, report exactly which writes succeeded; never claim an atomic apply.

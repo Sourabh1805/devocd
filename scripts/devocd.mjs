@@ -26,6 +26,7 @@ import { resolveContext, affectedContext } from './lib/context-resolver.mjs';
 import { adaptContext, agentRequest } from './lib/context-adapters.mjs';
 import { refreshContext } from './lib/context-refresh.mjs';
 import { validateClaims } from './lib/claims.mjs';
+import { captureCheck } from './lib/capture-check.mjs';
 import { formatHookStats, readHookStats } from './lib/hookstats.mjs';
 
 const USAGE = [
@@ -44,6 +45,7 @@ const USAGE = [
   '  refresh-baseline <project> [fingerprint]  render the graph and record the first freshness baseline after setup',
   '  discover-projects <parent>     read-only: immediate project folders, including non-Git folders',
   '  clean-draft <dir>              remove only <dir>/.devocd/draft (never through a link, never tracked files)',
+  '  capture-check <dir> <id>      read-only: the approved decision history record exists before a README edit',
   '  detect-commands <project>      read-only: documented command names from manifests, never script bodies',
   '  detect-dependencies <project>  read-only: cross-repository imports (git, workspace, submodule, nested repo) and artifacts (images, S3, registries, Terraform/Helm)',
   '  link-projects <project>       rerun-only: re-resolve PROJECT.md dependency links against the company registry, adding no other change',
@@ -72,7 +74,8 @@ const USAGE = [
 const REFUSALS = new Set(['BLOCK_MALFORMED', 'NO_DIR', 'NOT_REGULAR', 'NOT_UTF8', 'ALREADY_TRACKED', 'KEY_RULES_TOO_LONG', 'PARENT_TOO_LONG',
   'INVALID_CONTEXT', 'STALE_CONTEXT', 'CONTEXT_CONFLICT', 'CONTEXT_LOCKED', 'CONTEXT_BLOCKED', 'CONTEXT_BUDGET',
   'PROJECT_OUTSIDE_COMPANY', 'PROJECT_MISSING', 'NO_DEVOCD_STATE', 'NO_CONTEXT', 'INVALID_ID', 'SETTINGS_MALFORMED', 'NO_BACKUP', 'NO_DEVOCD', 'NO_STATE', 'INVALID_DRAFT', 'INVALID_PLAN', 'NO_BASE', 'BAD_PATH',
-  'NOT_IGNORED', 'BAD_TARGET', 'BAD_SETTING', 'KNOWLEDGE_LIMIT', 'KNOWLEDGE_SECRET', 'HOOK_STATS_MALFORMED']);
+  'NOT_IGNORED', 'BAD_TARGET', 'BAD_SETTING', 'KNOWLEDGE_LIMIT', 'KNOWLEDGE_SECRET', 'HOOK_STATS_MALFORMED',
+  'CAPTURE_ID', 'CAPTURE_MISSING', 'CAPTURE_NOT_REGULAR', 'CAPTURE_SIZE', 'CAPTURE_UNREADABLE']);
 
 /** @typedef {{ code: number, out?: string }} Result */
 
@@ -318,6 +321,10 @@ const COMMANDS = /** @type {Record<string, (args: string[]) => Result>} */ ({
   'clean-draft': (args) => {
     if (args.length !== 1) throw new UsageError('clean-draft needs exactly one project or company folder');
     return { code: 0, out: JSON.stringify(cleanDraft(realDir(args[0]))) };
+  },
+  'capture-check': (args) => {
+    if (args.length !== 2) throw new UsageError('capture-check needs a folder and the history record id');
+    return { code: 0, out: JSON.stringify(captureCheck(realDir(args[0]), args[1]), null, 2) };
   },
   'hook-stats': (args) => {
     const json = args.includes('--json');
