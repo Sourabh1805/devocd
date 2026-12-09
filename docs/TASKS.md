@@ -654,10 +654,10 @@ check, T25 inventory polish, T26 detector polish, T43
 - [x] **T7 — Ranked search.** Strip punctuation and stop words, apply light stemming, match
   on any term and rank by field weight with a neighbour boost and a best-line snippet.
   One search module serves both the CLI and the viewer. **Needs:** T4. **assignee:** — Done: shared ranked search (stop words, stemming, field weights, idf, neighbour boost, snippets) used by CLI, route, trace and viewer.
-- [ ] **T8 — Retrieval evaluation set.** Golden queries with expected top-3 pages (start
-  with "why are END events ignored", "can moving a folder lose state", "why do normal
-  discounts fail") as a unit fixture, so search quality cannot regress. **Needs:** T7.
-  **assignee:** —
+- [x] **T8 — Retrieval evaluation set.** A fixed unit fixture answers "why are END events ignored",
+  "can moving a folder lose state" and "why do normal discounts fail": each page must stay in the
+  search and route top 3 and be the trace leaf, so ranking drift is a regression. **Needs:** T7.
+  **assignee:** DeepSeek. PR [#112](https://github.com/Sourabh1805/devocd/pull/112).
 - [x] **T9 — `trace` command.** `trace <source-path | words>` returns the leaf page, the
   parent chain, governing policy files, relevant decisions, per-page freshness and the
   next hop. **Needs:** T4. **assignee:** — Done: `devocd trace` (path and words modes, chain, policies, per-page freshness; returns the decisions page as a pointer; per-path relevant decisions come with T21); canonical resolver integration comes with T22.
