@@ -86,7 +86,7 @@ test('an empty project has no dependencies', t => {
   assert.deepEqual(detectDependencies(root), { dependencies: [], artifacts: [], artifactsTruncated: false, nestedTruncated: false });
 });
 
-test('go.mod require and replace directives name their cross-repo sources', t => {
+test('go.mod replace directives name their sources; plain requires are registry noise', t => {
   const root = fixture(t, {
     'go.mod': [
       'module example.com/app',
@@ -99,17 +99,18 @@ test('go.mod require and replace directives name their cross-repo sources', t =>
       'require github.com/org/single v2.0.0',
       '',
       'replace github.com/org/lib => github.com/fork/lib v1.2.4',
-      'replace example.com/indirect => ../indirect',
+      'replace (',
+      '\texample.com/indirect v0.1.0 => ../indirect // local checkout',
+      ')',
       '',
     ].join('\n'),
   });
   const byName = Object.fromEntries(detectDependencies(root).dependencies.map(d => [d.name, d]));
   assert.equal(byName['github.com/org/lib']?.kind, 'git-dep');
-  assert.equal(byName['github.com/org/lib']?.ref, 'github.com/fork/lib@v1.2.4', 'the replace wins over the require');
-  assert.equal(byName['example.com/indirect']?.kind, 'local-path');
+  assert.equal(byName['github.com/org/lib']?.ref, 'github.com/fork/lib@v1.2.4', 'a fork replace is a git dependency');
+  assert.equal(byName['example.com/indirect']?.kind, 'local-path', 'a block replace to a folder is a local path');
   assert.equal(byName['example.com/indirect']?.path, '../indirect');
-  assert.equal(byName['github.com/org/single']?.kind, 'git-dep');
-  assert.equal(byName['github.com/org/single']?.ref, 'github.com/org/single@v2.0.0');
+  assert.equal(byName['github.com/org/single'], undefined, 'a plain require stays out');
 });
 
 test('the nested-repo walk reports when it stops at its entry cap', t => {

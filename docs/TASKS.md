@@ -747,9 +747,10 @@ check, T25 inventory polish, T26 detector polish, T43
   the line-anchored TOML inline-table rule and PEP 621 `[project]` /
   `[project.optional-dependencies]` dependency arrays are handled. **Needs:** none.
   **assignee:** DeepSeek. PR [#105](https://github.com/Sourabh1805/devocd/pull/105). Remaining: T26a below.
-- [x] **T26a — (S) Detector leftovers: go.mod git requires and a walk-cap marker.**
-  `go.mod` `require` and `replace` directives (single-line and parenthesised blocks) now yield
-  git dependencies, a local replace still yields a local path and a replace wins over the require;
+- [x] **T26a — (S) Detector leftovers: go.mod replaces and a walk-cap marker.**
+  `go.mod` `replace` directives (single-line and parenthesised blocks) yield a git dependency for
+  a module fork and a local path for a folder; a plain `require` is a module-proxy (registry)
+  dependency and stays out, like npm and PyPI packages;
   `detectDependencies` returns `nestedTruncated` when the nested-repository walk stops at its
   5000-entry cap. **Needs:** none. **assignee:** DeepSeek.
   PR [#108](https://github.com/Sourabh1805/devocd/pull/108).
