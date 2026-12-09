@@ -140,6 +140,9 @@ const SAFEGUARDS = {
     { rule: 'connectors are read-only in SKILL.md', file: 'SKILL.md', line: /connector/i, match: /read-only/i },
     { rule: 'a connector never creates, updates, deletes or comments', file: 'references/interview.md', match: /never .*(create|update|delete|comment)/i },
     { rule: 'the project template names the policy repo index when one is configured', file: 'references/project-template.md', match: /policy repo's index/ },
+    { rule: 'the builder is started once per top-level folder and merged', file: 'references/knowledge-contract.md', match: [/one builder per\s+top-level folder/i, /[Mm]erge the returned drafts/] },
+    { rule: 'a failed or missing builder is reported, never counted as covered', file: 'references/knowledge-contract.md', match: /failed or missing builder is reported/ },
+    { rule: 'the builder agent maps one top-level subtree per call', file: '../../agents/knowledge-builder.md', match: /one top-level\s+folder/i },
   ],
 };
 

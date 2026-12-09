@@ -713,10 +713,14 @@ check, T25 inventory polish, T26 detector polish, T43
   affected pages and their dependents, the builder rewrites only those, and the baseline
   records per-page status. A change touching no cited file needs discovery only for new
   files. **Needs:** T4, T6. **assignee:** — Done: refresh-plan impact analysis (cited, in-scope, unmapped, parents) and an incremental builder path; full rebuild only when needed.
-- [ ] **T18 — Parallel builder.** add-project fans out one builder per top-level subtree
-  and merges the drafts; setup builds projects in parallel but keeps approvals
-  sequential. Refresh and add-project run as forked subagents. **Needs:** T3.
-  **assignee:** —
+- [x] **T18 — Parallel builder.** add-project starts one `devocd:knowledge-builder` per
+  top-level folder the inventory names (root-level files as their own batch), runs them in
+  parallel, merges their drafts, coverage and gaps, and reports a failed or missing builder for
+  its folder instead of counting it covered. **Needs:** T3. **assignee:** DeepSeek.
+  PR [#115](https://github.com/Sourabh1805/devocd/pull/115).
+- [ ] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
+  parallel while keeping approvals sequential, and refresh/add-project run as forked subagents.
+  **Needs:** T18. **assignee:** —
 
 ### Stage 5 — Smarter skills on top of the index
 

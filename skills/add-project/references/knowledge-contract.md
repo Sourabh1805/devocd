@@ -8,10 +8,14 @@ after preflight and gathering answers, before drafting or writing. It also runs
 `detect-commands "P" --json` and `detect-dependencies "P" --json` and passes both
 results to the builder: they feed PROJECT's Commands and Dependencies sections. Delegate in the
 foreground to `devocd:knowledge-builder`, passing the absolute project and plugin
-roots, answers, preflight, and the complete inventory. Supply large inventories in
-subtree batches, accounting for every batch. Read its returned drafts; incorporate
-them into the normal approval and write steps. If delegation is unavailable, report
-it and stop before writing; do not claim that a builder ran.
+roots, answers, preflight, and the complete inventory. Start one builder per
+top-level folder the inventory names (its immediate child directories; root-level
+files are their own batch), each with that subtree's batch, and run them in
+parallel, accounting for every batch. Merge the returned drafts, coverage and gaps;
+a failed or missing builder is reported for its folder and never counted as
+covered. Read the merged drafts; incorporate them into the normal approval and
+write steps. If delegation is unavailable, report it and stop before writing; do
+not claim that a builder ran.
 
 ## Portable hierarchy
 
