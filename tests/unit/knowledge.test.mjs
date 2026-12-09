@@ -264,7 +264,7 @@ test('viewer initializes, filters results and follows connections without interp
     setAttribute(key, value) { this.attrs[key] = value; }
     addEventListener(name, listener) { this.listeners[name] = listener; }
   }
-  const elements = new Map(['data', 'search', 'results', 'status', 'graph', 'title', 'path', 'content', 'connections', 'scopes', 'projects'].map(id => [id, new Element()]));
+  const elements = new Map(['data', 'search', 'results', 'status', 'graph', 'title', 'path', 'content', 'connections', 'scopes', 'pages', 'projects'].map(id => [id, new Element()]));
   elements.get('data').textContent = JSON.stringify(graph);
   const document = {
     getElementById: id => elements.get(id),
@@ -430,7 +430,55 @@ test('without a usable clone the graph keeps local standards and lists no polici
   assert.ok(fallback.external.some((e) => e.target === 'standards/description.md' && e.type === 'governed-by'));
 });
 
-// --- T4b: queries reuse the saved index while page hashes still match ---
+// --- T10: kinds, link types, freshness and scope paging ---
+
+test('viewer shows page kinds, link types and freshness from the inventory', () => {
+  const graph = {
+    version: 3, projects: [], sources: {}, skipped: [],
+    nodes: [
+      { id: 'a.md', title: 'A', kind: 'module', text: 'x', meta: { evidence: [{ path: 'src/a.js', sha256: 'old' }] } },
+      { id: 'b.md', title: 'B', kind: 'flow', text: 'y', meta: { evidence: [] } },
+      { id: 'c.md', title: 'C', kind: 'policy', text: 'z', meta: { evidence: [{ path: 'src/c.js', sha256: 'ok' }] } },
+    ],
+    edges: [{ source: 'a.md', target: 'b.md', type: 'depends-on', line: 3 }],
+    external: [],
+    scopes: [{ id: '.', parent: null, nodes: ['a.md', 'b.md', 'c.md'] }],
+  };
+  const inventory = { files: [
+    { path: 'src/a.js', status: 'available', sha256: 'new' },
+    { path: 'src/c.js', status: 'available', sha256: 'ok' },
+  ], skipped: [] };
+  const html = renderKnowledge(graph, { inventory });
+  assert.match(html, /"a\.md":"stale"/);
+  assert.match(html, /"b\.md":"unknown"/);
+  assert.match(html, /"c\.md":"current"/);
+  for (const label of ['module', 'flow', 'policy', 'depends-on', 'stale', 'unknown']) assert.ok(html.includes(label), label);
+  assert.ok(!renderKnowledge(graph).includes('"a.md":"stale"'), 'without an inventory nothing is called stale');
+});
+
+test('the viewer pages a large scope instead of capping the diagram at 60', () => {
+  const nodes = Array.from({ length: 55 }, (_, i) => ({ id: `p${i}.md`, title: `P${i}`, kind: 'module', text: 'x', meta: { evidence: [] } }));
+  const graph = { version: 3, nodes, edges: [], external: [], scopes: [{ id: '.', parent: null, nodes: nodes.map((n) => n.id) }], projects: [], sources: {}, skipped: [] };
+  class Element {
+    children = []; dataset = {}; attrs = {}; textContent = ''; value = ''; listeners = {};
+    append(...e) { this.children.push(...e); }
+    replaceChildren(...e) { this.children = e; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    addEventListener(n, l) { this.listeners[n] = l; }
+  }
+  const elements = new Map(['data', 'search', 'results', 'status', 'graph', 'title', 'path', 'content', 'connections', 'scopes', 'pages', 'projects'].map((id) => [id, new Element()]));
+  elements.get('data').textContent = JSON.stringify(graph);
+  const document = { getElementById: (id) => elements.get(id), createElement: () => new Element(), createElementNS: () => new Element() };
+  const scripts = [...renderKnowledge(graph).matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g)];
+  runInNewContext(scripts[1][1], { document, setTimeout: () => 1, clearTimeout: () => {} });
+  const drawn = () => elements.get('graph').children.filter((g) => g.attrs.role === 'button').length;
+  assert.match(elements.get('status').textContent, /page 1 of 2/);
+  assert.equal(drawn(), 50);
+  elements.get('pages').children.find((b) => b.textContent === 'Next page').onclick();
+  assert.match(elements.get('status').textContent, /page 2 of 2/);
+  assert.equal(drawn(), 5);
+  assert.ok(!renderKnowledge(graph).includes('first 60'));
+});
 
 test('buildKnowledge reuses the saved index while page hashes still match', t => {
   const root = fixture(t);
