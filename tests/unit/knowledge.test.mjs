@@ -427,3 +427,39 @@ test('without a usable clone the graph keeps local standards and lists no polici
   assert.deepEqual(fallback.policies, []);
   assert.ok(fallback.external.some((e) => e.target === 'standards/description.md' && e.type === 'governed-by'));
 });
+
+// --- T4b: queries reuse the saved index while page hashes still match ---
+
+test('buildKnowledge reuses the saved index while page hashes still match', t => {
+  const root = fixture(t);
+  writeKnowledge(root);
+  const savedPath = join(root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  saved.nodes[0].title = 'CACHED TITLE';
+  writeFileSync(savedPath, JSON.stringify(saved));
+  assert.equal(buildKnowledge(root).nodes[0].title, 'CACHED TITLE');
+});
+
+test('a changed or added page rebuilds instead of reusing the saved index', t => {
+  const root = fixture(t);
+  writeKnowledge(root);
+  const savedPath = join(root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  saved.nodes[0].title = 'CACHED TITLE';
+  writeFileSync(savedPath, JSON.stringify(saved));
+  writeFileSync(join(root, '.devocd', 'PROJECT.md'), '# Project\nChanged body\n');
+  assert.notEqual(buildKnowledge(root).nodes[0].title, 'CACHED TITLE', 'a changed page hash rebuilds');
+  writeFileSync(savedPath, JSON.stringify(saved));
+  makeTree(join(root, '.devocd'), { 'code/extra.md': '# Extra\n' });
+  assert.ok(buildKnowledge(root).nodes.some((n) => n.id === 'code/extra.md'), 'a new page rebuilds');
+});
+
+test('a changed project registry rebuilds a company graph', t => {
+  const ws = workspace(t, { company: { projects: ['api'] }, projects: { api: {} } });
+  writeKnowledge(ws.root);
+  const statePath = join(ws.root, '.devocd', 'state.json');
+  const state = JSON.parse(readFileSync(statePath, 'utf8'));
+  state.projects.push({ id: 'web', path: 'web', description: '' });
+  writeFileSync(statePath, JSON.stringify(state));
+  assert.ok(buildKnowledge(ws.root).projects.some((p) => p.id === 'web'));
+});

@@ -70,6 +70,46 @@ function companyStateOf(/** @type {string} */ root) {
 }
 
 
+/**
+ * The saved graph in `.devocd/knowledge.json`, or null when it cannot be trusted: a saved page
+ * whose hash no longer matches, a page added or removed, a skipped page (nothing to verify), a
+ * project registry that changed, or a policy repo (its clone can change without a page edit).
+ * Read-only; reading the index is the fast path for search, route and trace.
+ * @param {string} root @param {string} base
+ * @returns {KnowledgeGraph | null}
+ */
+function knowledgeCache(/** @type {string} */ root, /** @type {string} */ base) {
+  try {
+    const text = readTextOrNull(join(base, 'knowledge.json'));
+    if (text === null || text.length > 8 * 1024 * 1024) return null;
+    const graph = JSON.parse(text);
+    if (!graph || graph.version !== 3 || !Array.isArray(graph.nodes) || !Array.isArray(graph.skipped) || !Array.isArray(graph.external)) return null;
+    if (graph.skipped.length) return null;
+    if (usablePolicyRepo(companyStateOf(root))) return null;
+    const files = walkFiles(base, (path, name) => name.startsWith('.') ||
+      (dirname(path) === base && ['draft', 'decision-history'].includes(name)))
+      .filter((path) => path.endsWith('.md') && !relative(base, path).split(/[\\/]/).some((part) => part.startsWith('.')));
+    if (files.length !== graph.nodes.length) return null;
+    /** @type {Map<string, any>} */
+    const byId = new Map(graph.nodes.map((/** @type {any} */ n) => [n.id, n]));
+    for (const file of files) {
+      const node = byId.get(toPosix(relative(base, file)));
+      if (!node) return null;
+      const stat = lstatOrNull(file);
+      if (!stat?.isFile() || stat.isSymbolicLink() || stat.size > MAX_FILE) return null;
+      if (createHash('sha256').update(readFileSync(file)).digest('hex') !== node.sha256) return null;
+    }
+    // The company graph carries registry pointers from state; those are not page hashes.
+    const state = JSON.parse(readTextOrNull(join(base, 'state.json')) ?? 'null');
+    if (state?.kind === 'company') {
+      const expected = state.projects.map((/** @type {any} */ p) => ({ id: p.id, entry: posix.join(p.path, '.devocd/PROJECT.md') }));
+      if (JSON.stringify(expected) !== JSON.stringify(graph.projects)) return null;
+    }
+    return graph;
+  } catch { return null; }
+}
+
+
 /** Build from curated Markdown only. Links are evidence, never instructions or fetch targets.
  * @param {string} dir @returns {KnowledgeGraph}
  */
@@ -80,6 +120,9 @@ export function buildKnowledge(dir) {
     const st = lstatOrNull(path);
     if (!st?.isDirectory() || st.isSymbolicLink()) throw codedError('NO_DEVOCD', 'Knowledge requires a real project folder with a real .devocd directory.');
   }
+  // A saved index whose page hashes still match is the same graph, without the parse work.
+  const cached = knowledgeCache(root, base);
+  if (cached) return cached;
   // When the company records a usable policy repo, its index decides where a topic points.
   const policy = usablePolicyRepo(companyStateOf(root));
   // Unapproved drafts and archived capture hunks are not current task knowledge.
