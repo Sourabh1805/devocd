@@ -1,7 +1,7 @@
 import { workspace, companyState, projectState } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, symlinkSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -11,10 +11,23 @@ import { captureCheckpoint } from '../../scripts/capture-hook.mjs';
 
 const plugin = fileURLToPath(new URL('../../', import.meta.url));
 const read = p => readFileSync(join(plugin, p), 'utf8');
-function fixture(t, state = companyState({ decisionCapture: true })) {
+function bare(t, state = companyState({ decisionCapture: true })) {
   return workspace(t, { files: { '.devocd/state.json': JSON.stringify(state) } }).root;
 }
+/** An installed scope with one prior edit, so the journal-gated reminder can fire. */
+function fixture(t, state = companyState({ decisionCapture: true })) {
+  const root = bare(t, state);
+  editsAt(root, [new Date(Date.now() - 60_000).toISOString()]);
+  return root;
+}
 const event = cwd => ({ cwd, hook_event_name: 'Stop', stop_hook_active: false });
+const journalDir = root => join(root, '.devocd', 'journal');
+const now = (offset = 0) => new Date(Date.now() + offset).toISOString();
+/** A scope's edit log, newest last, so the reminder gate has something to see. */
+function editsAt(root, times) {
+  mkdirSync(journalDir(root), { recursive: true });
+  writeFileSync(join(journalDir(root), 'edits.jsonl'), times.map(t => JSON.stringify({ t, path: 'src/a.js' })).join('\n') + '\n');
+}
 
 test('host cwd aliases resolve without weakening knowledge link checks', t => {
   const root = fixture(t);
@@ -22,18 +35,61 @@ test('host cwd aliases resolve without weakening knowledge link checks', t => {
   const alias = join(container, 'scope-alias');
   try { symlinkSync(root, alias, process.platform === 'win32' ? 'junction' : 'dir'); }
   catch (error) { if (error.code === 'EPERM') return t.skip('symlink permission unavailable'); throw error; }
-  assert.deepEqual(captureCheckpoint(event(alias)), captureCheckpoint(event(root)));
-  assert.ok(captureCheckpoint(event(alias)));
+  const first = captureCheckpoint(event(alias));
+  assert.ok(first);
+  rmSync(join(journalDir(root), 'capture-reminder.json'));
+  assert.deepEqual(captureCheckpoint(event(root)), first, 'the alias and the real folder are the same scope');
   assert.equal(captureCheckpoint(event(join(root, '.devocd/state.json'))), null);
 });
 
-test('checkpoint finds nearest company from nested cwd without writes', t => {
+test('checkpoint finds the nearest company from a nested cwd and records the reminder', t => {
   const root = fixture(t);
   mkdirSync(join(root, 'src'));
+  editsAt(root, [now(-60_000)]);
   const result = captureCheckpoint(event(join(root, 'src')));
   assert.equal(result.hookSpecificOutput.hookEventName, 'Stop');
   assert.match(result.hookSpecificOutput.additionalContext, /devocd:capture/);
-  assert.deepEqual(readdirSync(join(root, '.devocd')), ['state.json']);
+  assert.ok(existsSync(join(journalDir(root), 'capture-reminder.json')), 'the reminder is recorded');
+});
+
+test('the reminder needs an edit in scope since the last reminder', t => {
+  const root = bare(t);
+  assert.equal(captureCheckpoint(event(root)), null, 'no edit log, no reminder');
+  editsAt(root, [now(-60_000)]);
+  assert.ok(captureCheckpoint(event(root)), 'an edit in scope reminds');
+  assert.equal(captureCheckpoint(event(root)), null, 'the same edits do not remind twice');
+  editsAt(root, [now(-60_000), now(1000)]);
+  assert.ok(captureCheckpoint(event(root)), 'a newer edit reminds again');
+});
+
+test('a full-size edit log still reminds', t => {
+  const root = bare(t);
+  const long = `src/${'deep/'.repeat(50)}file.js`;
+  const lines = Array.from({ length: 1000 }, (_, i) => JSON.stringify({ t: now(i - 2000), path: long }));
+  mkdirSync(journalDir(root), { recursive: true });
+  writeFileSync(join(journalDir(root), 'edits.jsonl'), `${lines.join('\n')}\n`);
+  assert.ok(lines.join('\n').length > 256 * 1024, 'the log is past the old read cap');
+  assert.ok(captureCheckpoint(event(root)));
+});
+
+test('a linked reminder marker is never written through', t => {
+  const root = fixture(t);
+  const outside = join(root, 'outside.json');
+  writeFileSync(outside, 'keep');
+  try { symlinkSync(outside, join(journalDir(root), 'capture-reminder.json'), 'file'); }
+  catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') return t.skip('symlink permission unavailable'); throw e; }
+  assert.equal(captureCheckpoint(event(root)), null);
+  assert.equal(readFileSync(outside, 'utf8'), 'keep');
+});
+
+test('a damaged edit log and an opt-out stay quiet', t => {
+  const root = fixture(t);
+  mkdirSync(journalDir(root), { recursive: true });
+  writeFileSync(join(journalDir(root), 'edits.jsonl'), '{ nope\n{"t":"not a date"}\n');
+  assert.equal(captureCheckpoint(event(root)), null, 'no valid edit');
+  editsAt(root, [now(-60_000)]);
+  writeFileSync(join(root, '.devocd/state.json'), JSON.stringify({ kind: 'project', decisionCapture: false }));
+  assert.equal(captureCheckpoint(event(root)), null, 'opted out');
 });
 
 test('checkpoint is quiet for reentry, malformed input, non-Stop events and opt out', t => {
@@ -67,6 +123,7 @@ test('linked knowledge directories are not read', t => {
 
 test('installed hook executes stdin protocol and never echoes input content', t => {
   const root = fixture(t);
+  editsAt(root, [now(-60_000)]);
   const config = JSON.parse(read('hooks/hooks.json'));
   assert.deepEqual(Object.keys(config.hooks), ['Stop', 'UserPromptSubmit', 'PostToolUse', 'SessionStart']);
   assert.equal(config.hooks.Stop[0].hooks[0].command, 'node "${CLAUDE_PLUGIN_ROOT}/scripts/capture-hook.mjs"');
@@ -114,6 +171,8 @@ function installed(t, companyPreference, projectPreference) {
   const ps = projectState();
   if (projectPreference !== undefined) ps.decisionCapture = projectPreference;
   writeFileSync(join(project, '.devocd/state.json'), JSON.stringify(ps));
+  mkdirSync(journalDir(project), { recursive: true });
+  writeFileSync(join(journalDir(project), 'edits.jsonl'), `${JSON.stringify({ t: new Date(Date.now() - 60_000).toISOString(), path: 'src/a.js' })}\n`);
   return { root, project };
 }
 function runHook(cwd, overrides = {}) {
@@ -219,5 +278,7 @@ test('nested project discovery inherits without the installer fixture', t => {
   mkdirSync(join(root, '.devocd'), { recursive: true });
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, '.devocd/state.json'), JSON.stringify(projectState()));
+  mkdirSync(journalDir(root), { recursive: true });
+  writeFileSync(join(journalDir(root), 'edits.jsonl'), `${JSON.stringify({ t: new Date(Date.now() - 60_000).toISOString(), path: 'src/a.js' })}\n`);
   assert.ok(captureCheckpoint(event(join(root, 'src'))));
 });
