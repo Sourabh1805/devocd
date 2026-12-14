@@ -236,6 +236,7 @@ sanitizers); two knowledge systems; listing budget 189/190.
   byte-identical usage. A test checks each command dispatches, the usage lists the table in order,
   read-only skills grant only read-only commands, and every literal grant names a real command.
   Per-command argument checks stay in the handlers. **Needs:** none. **assignee:** DeepSeek.
+  PR [#119](https://github.com/Sourabh1805/devocd/pull/119).
 - [ ] **T57 — `check` as rule modules.** One runner over state, links, budget, secrets,
   content and repetition modules; identical output. **Needs:** T54. **assignee:** —
 - [x] **T16 — Listing diet.** Merge the three optional investigator agents into one with
