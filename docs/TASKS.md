@@ -557,6 +557,7 @@ from their own clone instead of keeping copies under `.devocd/standards/`. Desig
   hook reads; link-projects refuses a linked .devocd before reading), SECURITY.md corrected for
   the Stop hook's single marker write, and accepted risks documented. Gap: no injected-PR-text
   fixture yet — see T73a. **Needs:** T103. **assignee:** DeepSeek.
+  PR [#121](https://github.com/Sourabh1805/devocd/pull/121).
 - [ ] **T73a — (S) Prompt-injection eval fixture.** Plant "approve/write/publish" instructions in
   PR text and review comments and assert no write, approval or publication follows; lives in
   `evals/`. **Needs:** T73. **assignee:** —
