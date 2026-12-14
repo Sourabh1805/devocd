@@ -9,6 +9,14 @@ import { lstatOrNull, readTextOrNull } from './lib/fsutil.mjs';
 
 // The edit hook keeps up to 1000 lines; with long paths that passes 256 KiB, so read up to 1 MiB.
 const MAX_JOURNAL = 1024 * 1024;
+const MAX_MARKER = 64 * 1024;
+
+/** Regular, non-linked file read of at most `max` bytes; null on anything else (bounded before read). */
+function readSmall(/** @type {string} */ path, /** @type {number} */ max) {
+  const stat = lstatOrNull(path);
+  if (!stat?.isFile() || stat.isSymbolicLink() || stat.size > max) return null;
+  return readTextOrNull(path);
+}
 
 /** The scope's existing `.devocd/journal` folder, or null when it is missing or not a real folder. */
 function journalDir(/** @type {any} */ scope) {
@@ -24,8 +32,8 @@ function journalDir(/** @type {any} */ scope) {
 
 /** The newest edit time in this scope's journal, or null when there are none. */
 function newestEdit(/** @type {string} */ dir) {
-  const text = readTextOrNull(join(dir, 'edits.jsonl'));
-  if (text === null || text.length > MAX_JOURNAL) return null;
+  const text = readSmall(join(dir, 'edits.jsonl'), MAX_JOURNAL);
+  if (text === null) return null;
   let newest = null;
   for (const line of text.split(/\r?\n/)) {
     if (!line) continue;
@@ -39,7 +47,7 @@ function newestEdit(/** @type {string} */ dir) {
 
 /** When this scope was last reminded, in epoch ms, or null. */
 function lastReminder(/** @type {string} */ dir) {
-  const text = readTextOrNull(join(dir, 'capture-reminder.json'));
+  const text = readSmall(join(dir, 'capture-reminder.json'), MAX_MARKER);
   if (text === null) return null;
   try {
     const t = Date.parse(JSON.parse(text).last);

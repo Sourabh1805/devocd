@@ -241,6 +241,10 @@ export function resolveDependencies(projectDir, companyDir, projects) {
  */
 export function resolveProjectLinks(projectDir) {
   const root = resolve(projectDir);
+  const devocdStat = lstatOrNull(join(root, '.devocd'));
+  if (devocdStat && (!devocdStat.isDirectory() || devocdStat.isSymbolicLink())) {
+    throw codedError('NO_DIR', `${toPosix(join(root, '.devocd'))} is a link or not a real folder; nothing was changed`, 'Run link-projects on a project with a real .devocd folder.');
+  }
   const stateFile = join(root, '.devocd', 'state.json');
   const stateText = readTextOrNull(stateFile);
   if (stateText === null) throw codedError('NO_STATE', `no readable .devocd/state.json in ${toPosix(root)}`, 'Run link-projects on a project add-project has set up.');

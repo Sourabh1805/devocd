@@ -555,12 +555,15 @@ from their own clone instead of keeping copies under `.devocd/standards/`. Desig
   Re-run T94 after Phase 3 and carry the result into T103. **Needs:** T94, Phase 3. **assignee:** —
 - [ ] **T67 — Clean install.** Marketplace install on fresh Windows and macOS profiles,
   no checkout, setup works for the T103-selected scope. **Needs:** T103. **assignee:** —
-- [ ] **T73 — Security review.** The selected release workflows and hooks against
-  SECURITY.md: PR text and review comments as untrusted data (prompt-injection
-  fixtures that tell the assistant to approve, write or publish), `gh` token never
-  echoed or stored, publication paths refuse links and escapes, secrets never
-  reach claims. Review the shipped core after T103; include learn/canonical publication
-  only if selected and implemented. Findings fixed or documented. **Needs:** T103. **assignee:** —
+- [x] **T73 — Security review.** Reviewed the shipped hooks and file-writing helpers against
+  SECURITY.md; report at `docs/evidence/t73-security-review.md`. Two hardening fixes (bounded
+  hook reads; link-projects refuses a linked .devocd before reading), SECURITY.md corrected for
+  the Stop hook's single marker write, and accepted risks documented. Gap: no injected-PR-text
+  fixture yet — see T73a. **Needs:** T103. **assignee:** DeepSeek.
+  PR [#121](https://github.com/Sourabh1805/devocd/pull/121).
+- [ ] **T73a — (S) Prompt-injection eval fixture.** Plant "approve/write/publish" instructions in
+  PR text and review comments and assert no write, approval or publication follows; lives in
+  `evals/`. **Needs:** T73. **assignee:** —
 - [ ] **T90 — (M) Live suite consolidation.** The 7 e2e suites become the scenarios T66
   needs, with one harness and recorded actual spend; overlapping scenarios are dropped;
   model-only safeguard scenarios from T60b live here. **Needs:** T66 scope agreed.

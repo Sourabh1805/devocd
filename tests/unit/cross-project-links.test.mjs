@@ -4,7 +4,7 @@
 // adds only a missing link to a dependency bullet, and never points outside the company folder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, symlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -178,4 +178,19 @@ test('a CRLF PROJECT.md is still re-resolved and keeps its line endings', t => {
   const after = read(file);
   assert.match(after, /\[b project\]\(/);
   assert.ok(!/[^\r]\n/.test(after), 'every line ending stays CRLF');
+});
+
+test('T73: a linked .devocd folder is refused before link-projects reads or writes', t => {
+  const ws = workspace(t);
+  const outside = workspace(t).root;
+  makeTree(outside, {
+    'state.json': JSON.stringify({ kind: 'project', id: 'api', companyRel: '..', teamFiles: [] }),
+    'PROJECT.md': '# Outside\n\n## Dependencies\n- `b` (local path): x\n',
+  });
+  makeTree(ws.root, {});
+  try { symlinkSync(outside, resolve(ws.root, '.devocd'), process.platform === 'win32' ? 'junction' : 'dir'); }
+  catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') return t.skip('symlink permission unavailable'); throw e; }
+  const before = read(resolve(outside, 'PROJECT.md'));
+  assert.throws(() => resolveProjectLinks(ws.root), /link or not a real folder/);
+  assert.equal(read(resolve(outside, 'PROJECT.md')), before, 'the target outside the project is untouched');
 });
