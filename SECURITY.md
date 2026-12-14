@@ -60,8 +60,12 @@ and runs review commands. These are the controls.
     first saving the current state as a `-pre-restore` snapshot; a link anywhere
     under `.devocd/` refuses the whole restore.
 - **Task checkpoint hook, no MCP servers.** The Stop hook reads bounded local
-  state and returns a static capture reminder; it never writes, reads transcripts,
-  runs project code or contacts a model/network. Recursive stops are skipped.
+  state and returns a static capture reminder. It writes nothing unless the
+  scope's edit journal has an edit newer than the last reminder, and then writes
+  only one timestamp in `.devocd/journal/capture-reminder.json` (never through a
+  link); it never reads transcripts, runs project code or contacts a model/network.
+  Recursive stops are skipped. The T73 review is in
+  [docs/evidence/t73-security-review.md](docs/evidence/t73-security-review.md).
   The prompt, edit and session-start hooks (on by default, `devocdHooks: false`
   opts out per scope) read only small local files under `.devocd/` and never
   transcripts or the network. The edit hook's only write is a capped path journal

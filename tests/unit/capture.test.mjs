@@ -92,6 +92,14 @@ test('a damaged edit log and an opt-out stay quiet', t => {
   assert.equal(captureCheckpoint(event(root)), null, 'opted out');
 });
 
+test('T73: an oversized reminder marker is not trusted, so the edit still reminds', t => {
+  const root = fixture(t);
+  const marker = join(journalDir(root), 'capture-reminder.json');
+  writeFileSync(marker, ' '.repeat(200 * 1024) + JSON.stringify({ last: now(1000) }));
+  assert.ok(captureCheckpoint(event(root)), 'the oversized marker is ignored');
+  assert.ok(readFileSync(marker, 'utf8').length < 200, 'the marker is rewritten small');
+});
+
 test('checkpoint is quiet for reentry, malformed input, non-Stop events and opt out', t => {
   const root = fixture(t);
   for (const input of [null, {}, event('.'), { ...event(root), stop_hook_active: true },
