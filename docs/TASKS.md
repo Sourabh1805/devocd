@@ -305,6 +305,7 @@ Detail and tests for each: [plan.md, Hooks, safety, orchestration and cleanup](p
   `skills/add-project/references/knowledge-contract.md` uses it for optional browsing, and no
   skill grant named it literally (the wildcard `knowledge *` covers only the `knowledge`
   command). **Needs:** T56. **assignee:** DeepSeek.
+  PR [#122](https://github.com/Sourabh1805/devocd/pull/122).
 
 ### M1b — Test diet: fewer, faster, stronger tests
 
