@@ -718,9 +718,13 @@ check, T25 inventory polish, T26 detector polish, T43
   parallel, merges their drafts, coverage and gaps, and reports a failed or missing builder for
   its folder instead of counting it covered. **Needs:** T3. **assignee:** DeepSeek.
   PR [#115](https://github.com/Sourabh1805/devocd/pull/115).
-- [ ] **T18a — (M) Parallel projects and forked agents.** setup builds the selected projects in
-  parallel while keeping approvals sequential, and refresh/add-project run as forked subagents.
-  **Needs:** T18. **assignee:** —
+- [x] **T18a — (S) Cap the parallel builders.** add-project runs its per-folder builders at most
+  four at a time. **Declined by the controller:** parallel projects in setup and forked
+  refresh/add-project. A skill runs in the main conversation and owns protect, backup, the
+  company registry and its approval question, so two at once interleave those writes; a forked
+  skill cannot ask for approval. The builders are already subagents with their own context, and
+  T18's per-folder fan-out is where the parallel speed comes from. **Needs:** T18.
+  **assignee:** DeepSeek. PR [#117](https://github.com/Sourabh1805/devocd/pull/117).
 
 ### Stage 5 — Smarter skills on top of the index
 
