@@ -159,10 +159,6 @@ export function buildSuite() {
       suite.set(`${name}-plain`, caseFiles({ name: `${name}-plain`, description: `large ${c.kind}: ${c.name}, bare repository`, tags: [...tags, 'plain'], fixture: 'large-plain', prompt: c.prompt, maxTurns: c.maxTurns, tools: LOOKUP_TOOLS, graders: c.graders }));
       suite.set(`${name}-dump`, caseFiles({ name: `${name}-dump`, description: `large ${c.kind}: ${c.name}, the team's CLAUDE.md pasted into the system prompt`, tags: [...tags, 'dump'], fixture: 'large-plain', prompt: c.prompt, maxTurns: c.maxTurns, tools: LOOKUP_TOOLS, pointer: large.text, graders: c.graders }));
       suite.set(`${name}-devocd`, caseFiles({ name: `${name}-devocd`, description: `large ${c.kind}: ${c.name}, repository with DevOCD knowledge`, tags: [...tags, 'devocd'], fixture: 'large-devocd', prompt: c.prompt, maxTurns: c.maxTurns, tools: LOOKUP_TOOLS, pointer: largePointer, graders: c.graders }));
-      if (MEASURE_LARGE.includes(c.name)) {
-        const shortIndex = `This session starts with the large repository's knowledge index (no routing notes):\n\n${readFileSync(join(EVALS, '_fixture', 'large', 'knowledge', 'PROJECT.md'), 'utf8').trim()}`;
-        suite.set(`${name}-short`, caseFiles({ name: `${name}-short`, description: `large ${c.kind}: ${c.name}, short knowledge index only`, tags: [...tags, 'short'], fixture: 'large-devocd', prompt: c.prompt, maxTurns: c.maxTurns, tools: LOOKUP_TOOLS, pointer: shortIndex, graders: c.graders }));
-      }
     }
     for (const t of LARGE_TEAM) {
       const name = `large-team-${t.name}`;

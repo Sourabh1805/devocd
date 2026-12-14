@@ -66,7 +66,10 @@ Every arm reproduced its T94 shape: the plain assistant scores 0–0.33 on the t
 full DevOCD scores 1.00 on all three tasks, with the same score in every one of its three runs.
 The short-index arm is indistinguishable from plain — a page index alone, with no routing
 pointer or knowledge text, does not carry the team rules — so the gain is from the knowledge and
-its routing, not from the mere presence of an index.
+its routing, not from the mere presence of an index. DevOCD **ties** the hand-written dump arm
+(both 1.00); it does not beat it. Its case over the dump is what T94 measured — the dump pastes
+the whole team file into every session, while DevOCD starts from a short pointer — not a higher
+score on these tasks.
 
 Cost per task: pool-merge $0.888, expect-node-import $1.026, shared-helpers $0.668.
 
