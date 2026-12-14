@@ -28,47 +28,9 @@ import { refreshContext } from './lib/context-refresh.mjs';
 import { validateClaims } from './lib/claims.mjs';
 import { captureCheck } from './lib/capture-check.mjs';
 import { formatHookStats, readHookStats } from './lib/hookstats.mjs';
+import { COMMANDS as CLI_COMMANDS } from './lib/cli-table.mjs';
 
-const USAGE = [
-  'usage: devocd <command> [args]',
-  '  claims-check <file.json>       read-only: validate learned claim records',
-  '  context-publish <company> <draft.json> <base-generation|none> [--apply]  validate, preview or atomically activate',
-  '  context-resolve <company> <query.json> [claude|codex|antigravity]  deterministic context or adapter output',
-  '  context-impact <company>       read-only: stale evidence and dependent records',
-  '  context-refresh <company> <draft.json> <base-generation> [--apply]  preserve unaffected records',
-  '  context-agent <company> <query.json> <map|policy-audit|incident> [question]  bounded optional request (old names mapper|policy-auditor|incident-investigator accepted as aliases)',
-  '  integrate <project> <codex|antigravity|all> [--apply]  preview or install native startup guidance',
-  '  knowledge-route <dir> <query> [offset]  read-only: five matching page summaries, no page bodies',
-  '  refresh-status <project>       read-only: detect changes since semantic refresh',
-  '  refresh-plan <project>         capture source snapshot before semantic refresh',
-  '  refresh-complete <project>     check, render and record an unchanged source snapshot',
-  '  refresh-baseline <project> [fingerprint]  render the graph and record the first freshness baseline after setup',
-  '  discover-projects <parent>     read-only: immediate project folders, including non-Git folders',
-  '  clean-draft <dir>              remove only <dir>/.devocd/draft (never through a link, never tracked files)',
-  '  capture-check <dir> <id>      read-only: the approved decision history record exists before a README edit',
-  '  detect-commands <project>      read-only: documented command names from manifests, never script bodies',
-  '  detect-dependencies <project>  read-only: cross-repository imports (git, workspace, submodule, nested repo) and artifacts (images, S3, registries, Terraform/Helm)',
-  '  link-projects <project>       rerun-only: re-resolve PROJECT.md dependency links against the company registry, adding no other change',
-  '  trace <dir> <query>            read-only: leaf page, parent chain, governing policies and freshness for a source path or task words',
-  '  hook-stats <dir> [--json]     read-only: what the hooks added and cost this project or company',
-  '  review-context <dir> <file>... read-only: leaf pages, parents, policies and decisions for changed files',
-  '  knowledge-inventory <dir>      read-only: recursive source coverage and evidence hashes',
-  '  knowledge-scope <dir> <scope>  read-only: nested subgraph (scope paths from knowledge.json)',
-  '  knowledge <dir>                generate .devocd/knowledge.json and knowledge.html',
-  '  knowledge-search <dir> <query>  read-only: search current Markdown knowledge, returning JSON',
-  '  check <dir> [--json]            check a company or project folder',
-  '  write-block <dir>/CLAUDE.local.md <dir>/.devocd/pointer.md   put the pointer block into a project set up by add-project',
-  '  protect <dir>                   keep devocd files out of git (local exclude only)',
-  '  backup <dir>                    back up .devocd and the pointer files',
-  '  restore <dir> [stamp] [--dry-run]  restore the newest or a named backup so .devocd matches it; --dry-run lists the changes',
-  '  settings <dir> <op> <value>     op: add-exclude, remove-exclude (a team file in the project state, absolute with /),',
-  '                                  add-dir, remove-dir (the company standards folder preflight gives)',
-  '  render-parent <company> [draft] write the parent file from state, or apply a *.draft.json state file first',
-  '  register <company> <id> <path> <description>',
-  '  split-team <dir> <plan>         copy line ranges of a team file into .devocd/team/ as .devocd/split.draft.json says, then delete the plan',
-  '  review-diff <dir> <base|-> [--path <file>]  read-only: status, changed files and diff of the branch against a base (- is the default base)',
-  '  preflight <dir> --json          read-only: is it home, which parent file, any AGENTS.md below, the company above, team files',
-].join('\n');
+const USAGE = ['usage: devocd <command> [args]', ...CLI_COMMANDS.flatMap((c) => c.usage.map((line) => `  ${line}`))].join('\n');
 
 /** Error codes that mean devocd refused or the input was bad (exit 1). Anything else is the environment (exit 3). */
 const REFUSALS = new Set(['BLOCK_MALFORMED', 'NO_DIR', 'NOT_REGULAR', 'NOT_UTF8', 'ALREADY_TRACKED', 'KEY_RULES_TOO_LONG', 'PARENT_TOO_LONG',
@@ -264,7 +226,7 @@ function cmdReviewDiff(args) {
 }
 
 /** Add new commands here. */
-const COMMANDS = /** @type {Record<string, (args: string[]) => Result>} */ ({
+const HANDLERS = /** @type {Record<string, (args: string[]) => Result>} */ ({
   'context-refresh': args => {
     if (args.length < 3 || args.length > 4 || (args.length === 4 && args[3] !== '--apply') || !/^[a-f0-9]{64}$/.test(args[2])) throw new UsageError('context-refresh needs company, draft, base generation and optional --apply');
     const root = realDir(args[0]);
@@ -398,6 +360,13 @@ const COMMANDS = /** @type {Record<string, (args: string[]) => Result>} */ ({
   'split-team': cmdSplitTeam,
   'review-diff': cmdReviewDiff,
 });
+
+// One table declares every command: help text and dispatch are generated from it, in its order.
+const COMMANDS = Object.fromEntries(CLI_COMMANDS.map((c) => [c.name, HANDLERS[c.name]]));
+for (const c of CLI_COMMANDS) {
+  if (typeof HANDLERS[c.name] !== 'function') throw new Error(`CLI table names ${c.name}, which has no handler`);
+}
+if (Object.keys(HANDLERS).length !== CLI_COMMANDS.length) throw new Error('CLI handlers and the command table disagree');
 
 /** @param {string[]} argv @returns {number} exit code */
 export function main(argv) {

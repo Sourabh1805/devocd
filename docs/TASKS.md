@@ -231,9 +231,12 @@ sanitizers); two knowledge systems; listing budget 189/190.
   only single-level reads remain outside fsutil. Existing tests unchanged; 608 pass,
   5 skip, 6 TODO; local plugin validation passes. **Needs:** none. **assignee:** Codex.
   Implementation: [PR #42](https://github.com/Sourabh1805/devocd/pull/42) (open; not merged).
-- [ ] **T56 — CLI command table.** Each command declared once (name, arguments,
-  read-only, handler); argument checks and usage are generated; a test checks skill
-  grants only name read-only commands where required. **Needs:** none. **assignee:** —
+- [x] **T56 — CLI command table.** scripts/lib/cli-table.mjs declares each command once (name,
+  help lines, read-only); devocd.mjs generates the usage text and the dispatch from it, with
+  byte-identical usage. A test checks each command dispatches, the usage lists the table in order,
+  read-only skills grant only read-only commands, and every literal grant names a real command.
+  Per-command argument checks stay in the handlers. **Needs:** none. **assignee:** DeepSeek.
+  PR [#119](https://github.com/Sourabh1805/devocd/pull/119).
 - [ ] **T57 — `check` as rule modules.** One runner over state, links, budget, secrets,
   content and repetition modules; identical output. **Needs:** T54. **assignee:** —
 - [x] **T16 — Listing diet.** Merge the three optional investigator agents into one with
@@ -642,9 +645,12 @@ check, T25 inventory polish, T26 detector polish, T43
   no page was skipped, the company registry is unchanged and no policy repo is configured;
   otherwise it rebuilds. **Needs:** T4a. **assignee:** DeepSeek.
   PR [#111](https://github.com/Sourabh1805/devocd/pull/111).
-- [ ] **T5 — Company graph.** Add project nodes, policy nodes and `depends-on` edges from
-  the dependency detector, with cross-project links resolved through the registry.
-  **Needs:** T4. **assignee:** —
+- [x] **T5 — Company graph.** The company graph gains a metadata-only node per registered project
+  (`project:<id>`) and `depends-on` edges resolved read-only through the project registry by the
+  dependency detector; unresolved or missing projects add no edge, project pages never enter the
+  graph, policy files stay metadata (not nodes), and the saved-index check re-validates the
+  project nodes and edges. **Needs:** T4. **assignee:** DeepSeek.
+  PR [#120](https://github.com/Sourabh1805/devocd/pull/120).
 - [x] **T6 — Content checks.** `check` gains rules for required sections, the `Standards:`
   line, parseable evidence, per-page staleness and well-formed `decisions.md` entries.
   Warnings first, so existing installs do not start failing. **Needs:** T3.
