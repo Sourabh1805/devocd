@@ -7,6 +7,7 @@ import { fencedLines, maskCode, stateProblem } from './check.mjs';
 import { isHeaderKeyLine, parsePageMeta } from './pagemeta.mjs';
 import { scanSecrets } from './secrets.mjs';
 import { usablePolicyRepo } from './policyrepo.mjs';
+import { resolveDependencies } from './deps.mjs';
 import { renderKnowledge } from './knowledge-view.mjs';
 import { inventoryKnowledge } from './inventory.mjs';
 import { estimateTokens } from './tokens.mjs';
@@ -104,9 +105,10 @@ function knowledgeCache(/** @type {string} */ root, /** @type {string} */ base) 
     const files = walkFiles(base, (path, name) => name.startsWith('.') ||
       (dirname(path) === base && ['draft', 'decision-history'].includes(name)))
       .filter((path) => path.endsWith('.md') && !relative(base, path).split(/[\\/]/).some((part) => part.startsWith('.')));
-    if (files.length !== graph.nodes.length) return null;
+    const pageNodes = graph.nodes.filter((/** @type {any} */ n) => !String(n.id).startsWith('project:'));
+    if (files.length !== pageNodes.length) return null;
     /** @type {Map<string, any>} */
-    const byId = new Map(graph.nodes.map((/** @type {any} */ n) => [n.id, n]));
+    const byId = new Map(pageNodes.map((/** @type {any} */ n) => [n.id, n]));
     for (const file of files) {
       const node = byId.get(toPosix(relative(base, file)));
       if (!node) return null;
@@ -117,13 +119,63 @@ function knowledgeCache(/** @type {string} */ root, /** @type {string} */ base) 
     // The company graph carries registry pointers from state; those are not page hashes.
     const state = JSON.parse(readTextOrNull(join(base, 'state.json')) ?? 'null');
     if (state?.kind === 'company') {
-      const expected = state.projects.map((/** @type {any} */ p) => ({ id: p.id, entry: posix.join(p.path, '.devocd/PROJECT.md') }));
-      if (JSON.stringify(expected) !== JSON.stringify(graph.projects)) return null;
-    }
+      let part;
+      try { part = companyProjects(base, state); } catch { return null; }
+      if (JSON.stringify(part.projects) !== JSON.stringify(graph.projects)) return null;
+      const savedProjectIds = graph.nodes.filter((/** @type {any} */ n) => String(n.id).startsWith('project:')).map((/** @type {any} */ n) => n.id);
+      if (JSON.stringify(part.nodes.map((n) => n.id)) !== JSON.stringify(savedProjectIds)) return null;
+      const savedDeps = graph.edges.filter((/** @type {any} */ e) => e.type === 'depends-on');
+      if (JSON.stringify(part.edges) !== JSON.stringify(savedDeps)) return null;
+    } else if (graph.nodes.some((/** @type {any} */ n) => String(n.id).startsWith('project:'))) return null;
     return graph;
   } catch { return null; }
 }
 
+
+/**
+ * Metadata-only nodes for the registered projects and their `depends-on` edges, resolved through
+ * the company registry. Project folders are only touched by the read-only dependency detector's
+ * manifest readers; project knowledge is never read or embedded here.
+ * @param {string} base the company's `.devocd` folder
+ * @param {any} state validated company state
+ */
+function companyProjects(base, state) {
+  const companyDir = dirname(base);
+  /** @type {{id: string, entry: string}[]} */
+  const projects = [];
+  /** @type {KnowledgeNode[]} */
+  const nodes = [];
+  /** @type {KnowledgeEdge[]} */
+  const edges = [];
+  const seen = new Set();
+  for (const project of state.projects) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(project.id) || project.path.includes('\\') || project.path.startsWith('/') || /^[a-z]:/i.test(project.path) || project.path.split('/').includes('..')) throw codedError('BAD_TARGET', 'Invalid project registry pointer.');
+    const entry = posix.join(project.path, '.devocd/PROJECT.md');
+    if (scanSecrets(entry).length) throw codedError('KNOWLEDGE_SECRET', 'Project registry contains a likely secret.');
+    projects.push({ id: project.id, entry });
+    nodes.push({
+      id: `project:${project.id}`, title: project.id, text: '', sha256: '', kind: 'project',
+      headings: [], summary: '', estimatedTokens: 0,
+      meta: { scope: [], standards: [], uses: [], evidence: [], problems: [] },
+    });
+  }
+  for (const project of state.projects) {
+    const dir = resolve(companyDir, project.path);
+    const stat = lstatOrNull(dir);
+    if (!stat?.isDirectory() || stat.isSymbolicLink()) continue;
+    /** @type {{name: string, kind: string, target: string}[]} */
+    let deps;
+    try { deps = resolveDependencies(dir, companyDir, state.projects); } catch { continue; }
+    for (const dep of deps) {
+      const source = `project:${project.id}`, target = `project:${dep.target}`;
+      const key = `${source}\0${target}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push({ source, target, line: null, type: 'depends-on' });
+    }
+  }
+  return { projects, nodes, edges };
+}
 
 /** Build from curated Markdown only. Links are evidence, never instructions or fetch targets.
  * @param {string} dir @returns {KnowledgeGraph}
@@ -241,15 +293,8 @@ export function buildKnowledge(dir) {
   /** @type {Record<string, string[]>} */
   const sources = {};
   for (const key of Object.keys(evidenceMap).sort()) sources[key] = [...evidenceMap[key]].sort();
-  const scopeIds = new Set(['.']);
-  for (const node of nodes) {
-    for (let scope = posix.dirname(node.id); scope !== '.'; scope = posix.dirname(scope)) scopeIds.add(scope);
-  }
-  const scopes = [...scopeIds].sort().map(id => ({
-    id, parent: id === '.' ? null : posix.dirname(id),
-    nodes: nodes.filter(n => id === '.' || n.id.startsWith(`${id}/`)).map(n => n.id),
-  }));
-  // Registry pointers are metadata, never traversal targets. Each project keeps its own graph.
+  // Registry pointers are metadata, never traversal targets. Each project keeps its own graph;
+  // the company graph gets a metadata-only node per project and depends-on edges between them.
   const projects = [];
   const statePath = join(base, 'state.json');
   if (lstatOrNull(statePath)?.isFile()) {
@@ -259,14 +304,20 @@ export function buildKnowledge(dir) {
     catch { throw codedError('NO_STATE', 'Knowledge state is not valid JSON.'); }
     if (state?.kind === 'company') {
       if (stateProblem(state)) throw codedError('NO_STATE', 'Knowledge requires valid company state.');
-      for (const project of state.projects) {
-        if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(project.id) || project.path.includes('\\') || project.path.startsWith('/') || /^[a-z]:/i.test(project.path) || project.path.split('/').includes('..')) throw codedError('BAD_TARGET', 'Invalid project registry pointer.');
-        const entry = posix.join(project.path, '.devocd/PROJECT.md');
-        if (scanSecrets(entry).length) throw codedError('KNOWLEDGE_SECRET', 'Project registry contains a likely secret.');
-        projects.push({ id: project.id, entry });
-      }
+      const part = companyProjects(base, state);
+      projects.push(...part.projects);
+      nodes.push(...part.nodes);
+      edges.push(...part.edges);
     }
   }
+  const scopeIds = new Set(['.']);
+  for (const node of nodes) {
+    for (let scope = posix.dirname(node.id); scope !== '.' && !node.id.startsWith('project:'); scope = posix.dirname(scope)) scopeIds.add(scope);
+  }
+  const scopes = [...scopeIds].sort().map(id => ({
+    id, parent: id === '.' ? null : posix.dirname(id),
+    nodes: nodes.filter(n => id === '.' || n.id.startsWith(`${id}/`)).map(n => n.id),
+  }));
   // Policy files are metadata, never graph nodes: each resolved file once, with its hash and the
   // commit it was read at. Nothing here writes into the clone.
   /** @type {{ id: string, path: string, sha256: string | null, commit: string | null }[]} */
