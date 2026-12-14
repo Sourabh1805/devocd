@@ -205,6 +205,32 @@ function dependencyTarget(dep, registry, root, companyDir) {
 }
 
 /**
+ * The registered projects a project's dependencies point at, resolved read-only against the
+ * company registry. Only the project's own manifests are read (by detectDependencies); a
+ * registry target is only checked to be a regular file inside the company folder. Unresolved
+ * dependencies are omitted.
+ * @param {string} projectDir @param {string} companyDir @param {any[]} projects
+ * @returns {{ name: string, kind: string, target: string }[]} target is the registered project id
+ */
+export function resolveDependencies(projectDir, companyDir, projects) {
+  const registry = projects
+    .map((project) => ({ project, target: registryTarget(project, companyDir) }))
+    .filter((x) => x.target !== null);
+  const root = resolve(projectDir);
+  const seen = new Set();
+  const links = [];
+  for (const dep of detectDependencies(root).dependencies) {
+    const hit = dependencyTarget(dep, registry, root, companyDir);
+    if (!hit) continue;
+    const key = `${hit.project.id}\0${dep.name}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    links.push({ name: dep.name, kind: dep.kind, target: hit.project.id });
+  }
+  return links;
+}
+
+/**
  * Re-resolve the cross-project links of a project's PROJECT.md `## Dependencies` section against the
  * current company registry. A dependency that now matches a registered project gains a link to that
  * project's PROJECT.md, company-relative; every other byte is left alone and a second run changes

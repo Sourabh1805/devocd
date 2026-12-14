@@ -527,3 +527,55 @@ test('a changed project registry rebuilds a company graph', t => {
   writeFileSync(statePath, JSON.stringify(state));
   assert.ok(buildKnowledge(ws.root).projects.some((p) => p.id === 'web'));
 });
+
+// --- T5: company graph project nodes and depends-on edges ---
+
+test('company graph adds metadata-only project nodes and registry-resolved depends-on edges', t => {
+  const ws = workspace(t, {
+    company: { projects: ['api', 'shared'] },
+    projects: {
+      api: { pages: { 'PROJECT.md': '# API\n' }, files: { 'package.json': JSON.stringify({ dependencies: { '@acme/shared': 'workspace:*', 'left-pad': '1.0.0' } }) } },
+      shared: { pages: { 'PROJECT.md': '# Shared\n', 'code/secret.md': '# Project page text\n' } },
+    },
+  });
+  const graph = buildKnowledge(ws.root);
+  const api = graph.nodes.find((n) => n.id === 'project:api');
+  assert.ok(api, 'the api project is a node');
+  assert.equal(api.kind, 'project');
+  assert.equal(api.text, '', 'project nodes carry no project page text');
+  assert.ok(graph.nodes.some((n) => n.id === 'project:shared'));
+  assert.ok(!graph.nodes.some((n) => n.id === 'code/secret.md'), 'a project page never enters the company graph');
+  assert.deepEqual(graph.edges.filter((e) => e.type === 'depends-on'), [
+    { source: 'project:api', target: 'project:shared', line: null, type: 'depends-on' },
+  ]);
+  assert.equal(graph.nodes.filter((n) => n.id.startsWith('project:')).length, 2, 'one node per registered project');
+  assert.ok(graph.scopes.find((s) => s.id === '.').nodes.includes('project:api'));
+});
+
+test('a project pointer with no folder keeps its node but adds no depends-on edge', t => {
+  const ws = workspace(t, {
+    company: { projects: ['api', 'ghost'] },
+    projects: { api: {} },
+  });
+  const graph = buildKnowledge(ws.root);
+  assert.ok(graph.nodes.some((n) => n.id === 'project:ghost'));
+  assert.deepEqual(graph.edges.filter((e) => e.type === 'depends-on'), []);
+});
+
+test('a changed project manifest invalidates the saved company index', t => {
+  const ws = workspace(t, {
+    company: { projects: ['api', 'shared'] },
+    projects: { api: { pages: { 'PROJECT.md': '# API\n' } }, shared: { pages: { 'PROJECT.md': '# Shared\n' } } },
+  });
+  writeKnowledge(ws.root);
+  assert.deepEqual(buildKnowledge(ws.root).edges.filter((e) => e.type === 'depends-on'), []);
+  const savedPath = join(ws.root, '.devocd', 'knowledge.json');
+  const saved = JSON.parse(readFileSync(savedPath, 'utf8'));
+  saved.nodes.find((n) => n.id === 'project:api').title = 'CACHED TITLE';
+  writeFileSync(savedPath, JSON.stringify(saved));
+  assert.equal(buildKnowledge(ws.root).nodes.find((n) => n.id === 'project:api').title, 'CACHED TITLE', 'the matching index is reused');
+  writeFileSync(join(ws.project('api'), 'package.json'), JSON.stringify({ dependencies: { '@acme/shared': 'workspace:*' } }));
+  const rebuilt = buildKnowledge(ws.root);
+  assert.equal(rebuilt.nodes.find((n) => n.id === 'project:api').title, 'api', 'a changed manifest rebuilds');
+  assert.equal(rebuilt.edges.filter((e) => e.type === 'depends-on').length, 1);
+});
