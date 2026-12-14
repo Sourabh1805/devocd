@@ -639,9 +639,12 @@ check, T25 inventory polish, T26 detector polish, T43
   no page was skipped, the company registry is unchanged and no policy repo is configured;
   otherwise it rebuilds. **Needs:** T4a. **assignee:** DeepSeek.
   PR [#111](https://github.com/Sourabh1805/devocd/pull/111).
-- [ ] **T5 — Company graph.** Add project nodes, policy nodes and `depends-on` edges from
-  the dependency detector, with cross-project links resolved through the registry.
-  **Needs:** T4. **assignee:** —
+- [x] **T5 — Company graph.** The company graph gains a metadata-only node per registered project
+  (`project:<id>`) and `depends-on` edges resolved read-only through the project registry by the
+  dependency detector; unresolved or missing projects add no edge, project pages never enter the
+  graph, policy files stay metadata (not nodes), and the saved-index check re-validates the
+  project nodes and edges. **Needs:** T4. **assignee:** DeepSeek.
+  PR [#120](https://github.com/Sourabh1805/devocd/pull/120).
 - [x] **T6 — Content checks.** `check` gains rules for required sections, the `Standards:`
   line, parseable evidence, per-page staleness and well-formed `decisions.md` entries.
   Warnings first, so existing installs do not start failing. **Needs:** T3.
