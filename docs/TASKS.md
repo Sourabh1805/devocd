@@ -300,9 +300,12 @@ Detail and tests for each: [plan.md, Hooks, safety, orchestration and cleanup](p
   pass: about 30 files assert a check that never runs, so either add `tsc --noEmit` to
   validation or drop the annotations. **Needs:** none. **assignee:** —
   PR [#56](https://github.com/Sourabh1805/devocd/pull/56).
-- [ ] **T87 — (S) Unused CLI commands.** Remove `knowledge-scope`; fold
-  `knowledge-route` into `knowledge-search` unless a skill needs it. **Needs:** T56.
-  **assignee:** —
+- [x] **T87 — (S) Unused CLI commands.** Removed `knowledge-scope` (table entry, handler,
+  skill-reference mentions; the library `scopeKnowledge` stays). `knowledge-route` is kept:
+  `skills/add-project/references/knowledge-contract.md` uses it for optional browsing, and no
+  skill grant named it literally (the wildcard `knowledge *` covers only the `knowledge`
+  command). **Needs:** T56. **assignee:** DeepSeek.
+  PR [#122](https://github.com/Sourabh1805/devocd/pull/122).
 
 ### M1b — Test diet: fewer, faster, stronger tests
 

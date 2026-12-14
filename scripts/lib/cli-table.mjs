@@ -68,9 +68,6 @@ export const COMMANDS = [
   { name: "knowledge-inventory", readOnly: true, usage: [
     "knowledge-inventory <dir>      read-only: recursive source coverage and evidence hashes",
   ] },
-  { name: "knowledge-scope", readOnly: true, usage: [
-    "knowledge-scope <dir> <scope>  read-only: nested subgraph (scope paths from knowledge.json)",
-  ] },
   { name: "knowledge", readOnly: false, usage: [
     "knowledge <dir>                generate .devocd/knowledge.json and knowledge.html",
   ] },
