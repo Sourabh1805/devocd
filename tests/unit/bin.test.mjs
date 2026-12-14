@@ -1,7 +1,7 @@
 import { workspace } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, writeFileSync, statSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, writeFileSync, statSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, delimiter } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -11,6 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const bin = join(here, '..', '..', 'bin', 'devocd');
 const cmd = join(here, '..', '..', 'bin', 'devocd.cmd');
 const script = join(here, '..', '..', 'scripts', 'devocd.mjs');
+import { COMMANDS as CLI_COMMANDS } from '../../scripts/lib/cli-table.mjs';
 
 /** @param {import('node:test').TestContext} t */
 function tmp(t) {
@@ -149,3 +150,45 @@ test('knowledge-inventory fingerprints exactly the inventory it prints', t => {
   assert.ok(inventory.files.some((f) => f.path === 'src/a.js'), 'a real source is listed');
   assert.ok(!inventory.files.some((f) => f.path === 'CLAUDE.local.md'), 'the generated startup file is not a source');
 });
+
+// --- T56: one command table drives usage and dispatch ---
+
+test('T56: every command is declared once, dispatches, and is listed in the generated usage', () => {
+  const table = CLI_COMMANDS;
+  assert.equal(new Set(table.map((c) => c.name)).size, table.length, 'names are unique');
+  const source = readFileSync(script, 'utf8');
+  assert.match(source, /cli-table\.mjs/, 'devocd.mjs reads the table');
+  for (const c of table) {
+    assert.ok(!source.includes(c.usage[0]), `usage text for ${c.name} is not declared again in devocd.mjs`);
+  }
+  for (const c of table) {
+    assert.ok(c.usage[0].startsWith(`${c.name} `), `usage line for ${c.name}`);
+    assert.equal(typeof c.readOnly, 'boolean', `readOnly for ${c.name}`);
+    const run = spawnSync(process.execPath, [script, c.name], { encoding: 'utf8' });
+    assert.doesNotMatch(run.stderr, /unknown command/, `${c.name} dispatches`);
+    assert.equal(run.status, 2, `${c.name} rejects missing arguments with usage exit 2`);
+  }
+  const usage = spawnSync(process.execPath, [script], { encoding: 'utf8' }).stderr.split('hint: ')[1];
+  const listed = usage.split(/\r?\n/).slice(1)
+    .filter((l) => /^ {2}\S/.test(l) && !/^ {10,}/.test(l))
+    .map((l) => l.trim().split(' ')[0]);
+  assert.deepEqual(listed, table.map((c) => c.name), 'usage lists the table in order');
+});
+
+test('T56: read-only skills grant only read-only commands, and every grant names a real command', () => {
+  const table = new Map(CLI_COMMANDS.map((c) => [c.name, c]));
+  const skillsDir = join(here, '..', '..', 'skills');
+  for (const skill of ['check', 'pr-review', 'capture']) {
+    const text = readFileSync(join(skillsDir, skill, 'SKILL.md'), 'utf8');
+    const grants = [...text.matchAll(/Bash\(node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/devocd\.mjs" (\S+) \*\)/g)].map((m) => m[1]);
+    assert.ok(grants.length > 0, `${skill} grants a CLI command`);
+    for (const g of grants) assert.equal(table.get(g)?.readOnly, true, `${skill} grants read-only ${g}`);
+  }
+  for (const dir of readdirSync(skillsDir)) {
+    const text = readFileSync(join(skillsDir, dir, 'SKILL.md'), 'utf8');
+    for (const m of text.matchAll(/Bash\(node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/devocd\.mjs" ([^\s*]+)/g)) {
+      assert.ok(table.has(m[1]), `${dir} grants known command ${m[1]}`);
+    }
+  }
+});
+

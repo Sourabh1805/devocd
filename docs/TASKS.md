@@ -231,9 +231,11 @@ sanitizers); two knowledge systems; listing budget 189/190.
   only single-level reads remain outside fsutil. Existing tests unchanged; 608 pass,
   5 skip, 6 TODO; local plugin validation passes. **Needs:** none. **assignee:** Codex.
   Implementation: [PR #42](https://github.com/Sourabh1805/devocd/pull/42) (open; not merged).
-- [ ] **T56 — CLI command table.** Each command declared once (name, arguments,
-  read-only, handler); argument checks and usage are generated; a test checks skill
-  grants only name read-only commands where required. **Needs:** none. **assignee:** —
+- [x] **T56 — CLI command table.** scripts/lib/cli-table.mjs declares each command once (name,
+  help lines, read-only); devocd.mjs generates the usage text and the dispatch from it, with
+  byte-identical usage. A test checks each command dispatches, the usage lists the table in order,
+  read-only skills grant only read-only commands, and every literal grant names a real command.
+  Per-command argument checks stay in the handlers. **Needs:** none. **assignee:** DeepSeek.
 - [ ] **T57 — `check` as rule modules.** One runner over state, links, budget, secrets,
   content and repetition modules; identical output. **Needs:** T54. **assignee:** —
 - [x] **T16 — Listing diet.** Merge the three optional investigator agents into one with
