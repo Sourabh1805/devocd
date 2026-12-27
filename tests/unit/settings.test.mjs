@@ -3,8 +3,6 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { editSettings } from '../../scripts/lib/settings.mjs';
 import { main } from '../../scripts/devocd.mjs';
 import { toPosix } from '../../scripts/lib/fsutil.mjs';
@@ -13,7 +11,6 @@ const makeRepo = (sub = '') => createRepo(sub, workspace({ after }).root);
 const tmp = (_prefix = 'devocd-') => workspace({ after }).root;
 import { makeTree } from '../helpers/tree.mjs';
 
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 const file = (/** @type {string} */ d) => join(d, '.claude', 'settings.local.json');
 /** A folder whose settings file already holds text: the setup three tests repeat. */
 const dirWith = (/** @type {string} */ text) => { const dir = tmp(); mkdirSync(join(dir, '.claude')); writeFileSync(file(dir), text); return dir; };
@@ -83,13 +80,6 @@ function projectInCompany(/** @type {any[]} */ teamFiles = [{ path: 'CLAUDE.md',
   });
   return { company, api, standards: toPosix(join(company, '.devocd', 'standards')), team: toPosix(join(api, 'CLAUDE.md')) };
 }
-const cliSettings = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [cli, 'settings', ...args], { encoding: 'utf8' });
-/**
- * The same command in-process: `main` is what the child process calls, so the refusals and the
- * exit-code mapping are covered without a new process per case. The refusal rules live in the
- * CLI, not in an exported library function, so this is the closest path that is not a spawn.
- * @param {string[]} args
- */
 function settingsCode(...args) {
   const log = console.log, error = console.error;
   let stderr = '';
@@ -109,12 +99,6 @@ test('CLI settings: the standards folder preflight gives and a recorded team fil
   assert.equal(settingsCode(api, 'remove-dir', standards).code, 0);
   assert.ok(!existsSync(file(api)), 'the file the adds created is gone again');
   assert.equal(settingsCode(api, 'nope', 'x').code, 2);
-});
-
-test('the command runs as a child process: an allowed setting exits 0 and a bad op is a usage error', () => {
-  const { api, standards } = projectInCompany();
-  assert.equal(cliSettings(api, 'add-dir', standards).status, 0);
-  assert.equal(cliSettings(api, 'nope', 'x').status, 2);
 });
 
 test('CLI settings refuses any other folder, value or state with exit 1 and changes nothing', () => {

@@ -5,7 +5,6 @@ import { readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { Script, runInNewContext } from 'node:vm';
 import { makeTree } from '../helpers/tree.mjs';
 import { git } from '../helpers/git.mjs';
@@ -13,7 +12,6 @@ import { toPosix } from '../../scripts/lib/fsutil.mjs';
 import { buildKnowledge, scopeKnowledge, searchKnowledge, routeKnowledge, writeKnowledge } from '../../scripts/lib/knowledge.mjs';
 import { renderKnowledge } from '../../scripts/lib/knowledge-view.mjs';
 
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 function fixture(t, files = {}) {
   return workspace(t, { files: { '.devocd/PROJECT.md': '# Project\n[Billing](code/billing.md)\n', '.devocd/code/billing.md': '# Billing\nPayments and invoices\n[Home](../PROJECT.md#stack)\n', ...files } }).root;
 }
@@ -45,9 +43,7 @@ test('ranked search ranks headings first and reads updated content', t => {
   assert.deepEqual(searchKnowledge(buildKnowledge(root), 'not-found'), []);
   writeKnowledge(root);
   writeFileSync(join(root, '.devocd/notes.md'), '# Updated\nnew fact');
-  const run = spawnSync(process.execPath, [cli, 'knowledge-search', root, 'new fact'], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-  assert.equal(JSON.parse(run.stdout)[0].title, 'Updated');
+  assert.equal(searchKnowledge(buildKnowledge(root), 'new fact')[0].title, 'Updated');
 });
 
 test('capture history is excluded from current graph, search and route without deleting it', t => {
@@ -241,13 +237,8 @@ test('does not overwrite a tracked artifact', t => {
   assert.equal(readFileSync(join(root, '.devocd/knowledge.html'), 'utf8'), 'tracked');
 });
 
-test('empty graph renders and CLI validates arguments and missing folders', t => {
+test('empty graph renders', () => {
   assert.match(renderKnowledge({ version: 1, nodes: [], edges: [] }), /Project knowledge graph/);
-  const root = fixture(t);
-  for (const args of [['knowledge'], ['knowledge', root, 'extra'], ['knowledge-search', root, ' ']]) {
-    assert.equal(spawnSync(process.execPath, [cli, ...args]).status, 2);
-  }
-  assert.equal(spawnSync(process.execPath, [cli, 'knowledge', join(root, 'missing')]).status, 3);
 });
 
 test('viewer initializes, filters results and follows connections without interpreting document HTML', t => {

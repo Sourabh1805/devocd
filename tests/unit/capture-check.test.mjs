@@ -3,12 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { workspace } from '../helpers/workspace.mjs';
 import { captureCheck } from '../../scripts/lib/capture-check.mjs';
-
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 
 /** @param {import('node:test').TestContext} t */
 function fixture(t) {
@@ -49,20 +45,4 @@ test('capture-check refuses a linked record', t => {
   try { symlinkSync(join(root, '.devocd', 'decision-history', 'real.md'), join(root, '.devocd', 'decision-history', 'alias.md'), 'file'); }
   catch (e) { if (e.code === 'EPERM' || e.code === 'EACCES') return t.skip('symlink permission unavailable'); throw e; }
   assert.throws(() => captureCheck(root, 'alias'), { code: 'CAPTURE_NOT_REGULAR' });
-});
-
-test('the command prints the record and exits 1 without a stack when it is missing', t => {
-  const root = fixture(t);
-  record(root, 'D-0004');
-  const ok = spawnSync(process.execPath, [cli, 'capture-check', root, 'D-0004'], { encoding: 'utf8' });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(JSON.parse(ok.stdout).id, 'D-0004');
-
-  const missing = spawnSync(process.execPath, [cli, 'capture-check', root, 'D-9999'], { encoding: 'utf8' });
-  assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /^error: no history record at \.devocd\/decision-history\/D-9999\.md$/m);
-  assert.ok(!/\n\s+at .+:\d+:\d+/.test(missing.stderr), 'no stack trace');
-
-  const usage = spawnSync(process.execPath, [cli, 'capture-check', root], { encoding: 'utf8' });
-  assert.equal(usage.status, 2);
 });

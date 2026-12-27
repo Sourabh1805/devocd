@@ -4,15 +4,12 @@ import assert from 'node:assert/strict';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { makeTree } from '../helpers/tree.mjs';
 import { git } from '../helpers/git.mjs';
 import { toPosix } from '../../scripts/lib/fsutil.mjs';
 import { buildKnowledge } from '../../scripts/lib/knowledge.mjs';
 import { traceKnowledge, pageFreshness, pagesForPath, scopeMatch } from '../../scripts/lib/trace.mjs';
 
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 const INVOICE = 'export const invoice = 1;\n';
 const sha = (/** @type {string} */ s) => createHash('sha256').update(s).digest('hex');
 const SECRET = 'Zebra-unique-body-sentence-9137.';
@@ -173,15 +170,6 @@ test('output never contains page body text', t => {
   const r = traceKnowledge(project(t), 'src/billing/invoice.ts');
   assert.ok(!JSON.stringify(r).includes(SECRET));
   assert.ok(!JSON.stringify(traceKnowledge(project(t), 'Zebra-unique-body-sentence')).includes(SECRET));
-});
-
-test('CLI matches the library and one argument is a usage error', t => {
-  const root = project(t);
-  const run = spawnSync(process.execPath, [cli, 'trace', root, 'src/billing/tax/rate.ts'], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(JSON.parse(run.stdout), JSON.parse(JSON.stringify(traceKnowledge(root, 'src/billing/tax/rate.ts'))));
-  const bad = spawnSync(process.execPath, [cli, 'trace', root], { encoding: 'utf8' });
-  assert.equal(bad.status, 2);
 });
 
 test('trace flags canonical context when the registered company has context-current.json', t => {

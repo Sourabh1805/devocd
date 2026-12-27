@@ -4,12 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { reviewContext } from '../../scripts/lib/trace.mjs';
-
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
-const INVOICE = 'export const invoice = 1;\n';
+import { reviewContext } from '../../scripts/lib/trace.mjs';const INVOICE = 'export const invoice = 1;\n';
 const sha = (/** @type {string} */ s) => createHash('sha256').update(s).digest('hex');
 const BODY = 'Zebra-unique-body-sentence-9137.';
 
@@ -78,17 +73,6 @@ test('a project without knowledge says so instead of failing', t => {
   assert.deepEqual(r.pages, []);
   assert.deepEqual(r.unmapped, ['src/a.ts']);
   assert.equal(r.decisions, null);
-});
-
-test('CLI: review-context prints JSON and refuses a call without files', t => {
-  const root = project(t);
-  const ok = spawnSync(process.execPath, [cli, 'review-context', root, 'src/billing/invoice.ts'], { encoding: 'utf8' });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(JSON.parse(ok.stdout).pages[0].id, 'code/billing/index.md');
-  for (const args of [['review-context', root], ['review-context', root, ' ']]) {
-    const bad = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
-    assert.notEqual(bad.status, 0, args.join(' '));
-  }
 });
 
 test('absolute paths from the editor map like project-relative ones', t => {

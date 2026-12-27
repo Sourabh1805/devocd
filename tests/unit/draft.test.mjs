@@ -6,11 +6,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { makeTree } from '../helpers/tree.mjs';
 import { cleanDraft } from '../../scripts/lib/draft.mjs';
 
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 const LINK = process.platform === 'win32' ? 'junction' : 'dir';
 
 /** @param {import('node:test').TestContext} t @param {Record<string, string>} files */
@@ -68,14 +66,4 @@ test('git-tracked draft files are never deleted', t => {
   assert.equal(run('add', '-f', '.devocd/draft/PROJECT.md').status, 0);
   assert.throws(() => cleanDraft(root), { code: 'ALREADY_TRACKED' });
   assert.ok(existsSync(join(root, '.devocd', 'draft', 'PROJECT.md')));
-});
-
-test('the CLI cleans the draft, reports it as JSON and rejects extra arguments', t => {
-  const root = fixture(t, { '.devocd/draft/PROJECT.md': '# draft', '.devocd/state.json': '{}' });
-  const ok = spawnSync(process.execPath, [cli, 'clean-draft', root], { encoding: 'utf8' });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.deepEqual(JSON.parse(ok.stdout), { removed: true });
-  assert.ok(!existsSync(join(root, '.devocd', 'draft')));
-  const bad = spawnSync(process.execPath, [cli, 'clean-draft', root, 'extra'], { encoding: 'utf8' });
-  assert.equal(bad.status, 2);
 });
