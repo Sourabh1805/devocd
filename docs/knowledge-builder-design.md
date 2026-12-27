@@ -28,7 +28,7 @@ without recursively loading every project's source or knowledge.
 Consumers start at the company registry, open PROJECT.md, select a module or
 runtime flow, then inspect cited source. Nested pages have parent/child links and
 observed cross-links. Runtime flow maps are separate from PR-review command policy.
-Consumers may request a nested JSON subgraph with `knowledge-scope` or drill down
+Consumers search with `knowledge-search` or `trace`, or drill down by scope
 in the offline viewer. Existing flat Markdown documents remain compatible.
 
 Source hashes and locations describe the discovery snapshot. Re-inventory before
