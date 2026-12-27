@@ -6,6 +6,7 @@ allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" discover-projects *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" integrate *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" refresh-status *)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" settings *)
   - Write(.devocd/setup/**)
   - Skill(devocd:install)
   - Skill(devocd:add-project)
@@ -17,7 +18,7 @@ allowed-tools:
 
 Input: $ARGUMENTS
 
-Coordinate the existing skills; do not duplicate their file-writing procedures.
+Coordinate the existing skills; do not repeat their file procedures.
 Run from the intended company folder. With no path or `--all`, run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" discover-projects .`.
 Follow `references/orchestration.md`: one upfront AskUserQuestion round
@@ -39,29 +40,29 @@ change the working folder.
    reused; invalid state must be reported, not overwritten. Respect the install
    draft and approval workflow. Stop if it fails or remains unapproved.
 2. For each selected project sequentially, invoke `devocd:add-project` with its
-   path and, in Fast mode, its handoff answers file. Its knowledge-builder creates
-   the nested module and runtime flow drafts. Follow its argument rules, source
-   handling, approval, backups and checks. Do not grant commands yourself.
+   path and Fast-mode answers file; its knowledge-builder drafts the pages. Follow
+   its argument rules, approval, backups and checks. Grant no commands.
 3. Invoke `devocd:check` on the company and each selected project. Report completed,
    failed and skipped projects separately. Preserve existing registrations on rerun.
    Never run source commands merely to discover a project. Report failures and
    incomplete discovery honestly; never report setup complete while checks fail.
+4. Offer the opt-in read-only permission rules (`references/orchestration.md`);
+   never automatic.
 
 Read `../add-project/references/knowledge-contract.md` for layered writing and
-retrieval. Keep startup files to rules and routing; details belong in linked pages.
+retrieval; startup files hold rules and routing, details in linked pages.
 Report estimated startup tokens and the PROJECT.md and offline graph paths;
 never promise measured savings from estimates.
 
-Ordinary project folders need no Git repository or remote. The helper skips Git
-exclusions outside repositories; branch/PR review still needs Git. If Git arrives
-later, rerun add-project before staging to protect generated files.
+Ordinary folders need no Git; the helper skips Git exclusions outside repositories,
+branch/PR review still needs Git. If Git arrives later, rerun add-project before
+staging to protect generated files.
 
-Claude receives its local pointer. If the upfront round chose Codex/Antigravity,
-follow `references/integrations.md` to preview and install approved startup blocks.
-Report installed files separately from live host verification; never claim a
-tool loaded them without observing it.
+Claude receives its local pointer. For Codex/Antigravity, follow
+`references/integrations.md` to preview/install approved startup blocks; report
+installed files separately from live verification, never claiming a tool loaded
+them unobserved.
 
-This coordinator is interactive. Unattended setup uses the install and
-add-project answers-file interfaces separately; never fabricate approval.
-If Skill invocation is unavailable, report that and the two commands
-instead of claiming they ran.
+This coordinator is interactive; unattended setup uses the install/add-project
+answers files separately and never fabricates approval. If Skill invocation is
+unavailable, report that and the two commands instead of claiming they ran.

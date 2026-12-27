@@ -8,7 +8,7 @@ import { estimateTokens } from './lib/tokens.mjs';
 import { codedError, isRegularFile, lstatOrNull, readTextOrNull, toPosix } from './lib/fsutil.mjs';
 import { protectRepo } from './lib/protect.mjs';
 import { backupDir, restoreDir } from './lib/backup.mjs';
-import { editSettings, SETTINGS_OPS } from './lib/settings.mjs';
+import { editSettings, SETTINGS_OPS, READONLY_GRANTS_OP, readOnlySettings } from './lib/settings.mjs';
 import { applyDraft, registerProject, writeParent } from './lib/parent.mjs';
 import { preflight } from './lib/preflight.mjs';
 import { splitTeam } from './lib/split.mjs';
@@ -179,6 +179,9 @@ function assertSettingAllowed(dir, op, value) {
 function cmdSettings(args) {
   if (args.length !== 3) throw new UsageError('settings needs <dir> <op> <value>');
   const dir = realDir(args[0]);
+  if (args[1] === READONLY_GRANTS_OP) {
+    return { code: 0, out: JSON.stringify(readOnlySettings(dir, args[2]), null, 2) };
+  }
   if (SETTINGS_OPS.includes(args[1])) assertSettingAllowed(dir, args[1], args[2]);
   editSettings(dir, args[1], args[2]);
   return { code: 0, out: `settings ${args[1]} done` };

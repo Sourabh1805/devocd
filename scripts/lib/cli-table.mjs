@@ -1,6 +1,24 @@
 // T56: the one declaration of each CLI command: identifier, help lines (with their two-space
 // indent, verbatim), and whether it only reads. devocd.mjs generates the usage text and the
 // dispatch from this table; the handlers live beside it in devocd.mjs under the same names.
+import { fileURLToPath } from 'node:url';
+import { toPosix } from './fsutil.mjs';
+
+/** Absolute path of the helper that permission rules may name, for this installed plugin copy. */
+const PLUGIN_SCRIPT = toPosix(fileURLToPath(new URL('../devocd.mjs', import.meta.url)));
+
+/**
+ * T11b: one Claude Code permission rule per read-only command, for the current plugin path.
+ * Each rule names its command; there is no wildcard over commands (the trailing `*` is the
+ * argument shape Claude Code requires, like the skill grants). The plugin path changes on
+ * upgrade, so callers replace previous DevOCD rules instead of appending.
+ * @param {string} [script] the helper path to name (default: this plugin copy)
+ * @returns {string[]}
+ */
+export function readOnlyGrants(script = PLUGIN_SCRIPT) {
+  return COMMANDS.filter((command) => command.readOnly).map((command) => `Bash(node "${script}" ${command.name} *)`);
+}
+
 export const COMMANDS = [
   { name: "claims-check", readOnly: true, usage: [
     "claims-check <file.json>       read-only: validate learned claim records",
@@ -91,7 +109,8 @@ export const COMMANDS = [
   ] },
   { name: "settings", readOnly: false, usage: [
     "settings <dir> <op> <value>     op: add-exclude, remove-exclude (a team file in the project state, absolute with /),",
-    "                                add-dir, remove-dir (the company standards folder preflight gives)",
+    "                                add-dir, remove-dir (the company standards folder preflight gives),",
+    "                                read-only-grants preview|apply (permission rules for the read-only helper commands)",
   ] },
   { name: "render-parent", readOnly: false, usage: [
     "render-parent <company> [draft] write the parent file from state, or apply a *.draft.json state file first",
