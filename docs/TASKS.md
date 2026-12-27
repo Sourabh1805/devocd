@@ -474,6 +474,7 @@ number rather than on the architecture being attractive.
   apply only, keeps other keys/rules, replaces DevOCD rules from older plugin paths and never
   duplicates. Setup offers it once, opt-in only, preview first; a safeguard row requires the
   opt-in/preview/clear-yes rule. **Needs:** T11, T56. **assignee:** DeepSeek.
+  PR [#125](https://github.com/Sourabh1805/devocd/pull/125).
 - [x] **T27 — (S) Stale cross-project links on rerun.** Revisit cross-project links on a
   rerun so a project onboarded before its dependency gets linked. **Needs:** none.
   **assignee:** — PR [#55](https://github.com/Sourabh1805/devocd/pull/55).
