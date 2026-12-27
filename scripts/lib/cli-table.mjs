@@ -2,10 +2,10 @@
 // indent, verbatim), and whether it only reads. devocd.mjs generates the usage text and the
 // dispatch from this table; the handlers live beside it in devocd.mjs under the same names.
 import { fileURLToPath } from 'node:url';
-import { toPosix } from './fsutil.mjs';
 
-/** Absolute path of the helper that permission rules may name, for this installed plugin copy. */
-const PLUGIN_SCRIPT = toPosix(fileURLToPath(new URL('../devocd.mjs', import.meta.url)));
+/** The helper path exactly as skills spell it: `${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs`, with
+ * the root in its native form, so a rule matches the command a skill runs on every platform. */
+const PLUGIN_SCRIPT = `${fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '')}/scripts/devocd.mjs`;
 
 /**
  * T11b: one Claude Code permission rule per read-only command, for the current plugin path.
