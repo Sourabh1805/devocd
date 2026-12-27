@@ -377,7 +377,7 @@ only after an equivalent behavioural check exists and fails without the safeguar
   codes in one table in `tests/unit/bin.test.mjs` (one row per command in `cli-table.mjs`, plus
   an exit-code table: usage 2, refusal 1, environment 3); duplicated behaviour tests were removed
   or reduced to their library assertions (list in PR #124). **Needs:** T56, T63.
-  **assignee:** DeepSeek.
+  **assignee:** DeepSeek. PR [#124](https://github.com/Sourabh1805/devocd/pull/124).
 - [x] **T92 — (S) De-duplicate task numbers.** The 13 IDs listed twice keep their Road to
   v1 entry, with the Earlier-stages detail merged into it and each removed entry left as a
   pointer; no task text or status lost. **Needs:** none. **assignee:** —
