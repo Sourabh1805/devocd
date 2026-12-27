@@ -4,7 +4,7 @@ import { buildKnowledge } from './knowledge.mjs';
 import { rankPages } from './search.mjs';
 import { inventoryKnowledge } from './inventory.mjs';
 import { findScope } from './scope.mjs';
-import { globToRegExp } from './glob.mjs';
+import { globToRegExp } from './text.mjs';
 import { toPosix } from './fsutil.mjs';
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -46,21 +46,14 @@ function projectPath(/** @type {string} */ dir, /** @type {string} */ path) {
   return local.replace(/\\/g, '/').replace(/^(\.\/)+/, '');
 }
 
-/** @type {Map<string, RegExp|null>} */
-const GLOB_CACHE = new Map();
-
 /** @returns {number} specificity (literal prefix length) when the pattern matches the path, else -1 */
 export function scopeMatch(/** @type {string} */ pattern, /** @type {string} */ path) {
   const p = pattern.replace(/^\.\//, '').replace(/\/+$/, '');
   if (!p) return -1;
   if (!GLOB_CHARS.test(p)) return path === p || path.startsWith(`${p}/`) ? p.length : -1;
-  // Refresh impact matches every changed path against every scope: compile each glob once.
-  let re = GLOB_CACHE.get(p);
-  if (re === undefined) {
-    try { re = globToRegExp(p); } catch { re = null; }
-    if (GLOB_CACHE.size >= 2000) GLOB_CACHE.clear();
-    GLOB_CACHE.set(p, re);
-  }
+  /** @type {RegExp|null} */
+  let re = null;
+  try { re = globToRegExp(p); } catch { re = null; }
   if (!re) return -1;
   return re.test(path) ? p.search(GLOB_CHARS) : -1;
 }

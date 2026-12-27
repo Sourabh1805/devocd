@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isHeaderKeyLine } from './pagemeta.mjs';
 import { estimateTokens } from './tokens.mjs';
+import { fencedLines, frontmatter } from './text.mjs';
 
 /**
  * `yields`: a read-only layer whose facts belong elsewhere (a project or reference memory): it loses to any
@@ -39,8 +40,9 @@ function normalize(/** @type {string} */ s) {
 /** @returns {Unit[]} the comparable units of one layer */
 function unitsOf(/** @type {Layer} */ layer, /** @type {number} */ index) {
   const lines = layer.text.split('\n');
+  const fenced = fencedLines(layer.text);
+  const fm = frontmatter(layer.text.replace(/^\uFEFF/, ''));
   /** @type {Unit[]} */ const out = [];
-  let fence = '';
   let evidence = false;
   let pending = '';
   let pendingLine = 0;
@@ -57,15 +59,10 @@ function unitsOf(/** @type {Layer} */ layer, /** @type {number} */ index) {
     pending = '';
   };
   let i = 0;
-  if (/^---\s*$/.test((lines[0] ?? '').replace(String.fromCharCode(65279), ''))) {
-    const end = lines.findIndex((l, n) => n > 0 && /^---\s*$/.test(l));
-    if (end > 0) i = end + 1;
-  }
+  if (fm) i = fm.raw.replace(/\r?\n$/, '').split(/\r?\n/).length;
   for (; i < lines.length; i++) {
     const line = lines[i].replace(/\r$/, '');
-    const f = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = ''; continue; }
-    if (f) { flush(); fence = f[1]; continue; }
+    if (fenced[i]) { flush(); continue; }
     const t = line.trim();
     const heading = /^(#{1,6})(?:\s+|$)(.*)/.exec(t);
     if (heading) {

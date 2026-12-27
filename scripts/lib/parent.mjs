@@ -6,6 +6,9 @@ import { stateProblem } from './check.mjs';
 import { COMPLETION_STEPS } from './completion.mjs';
 import { estimateTokens, LIMITS } from './tokens.mjs';
 import { insideWorkTree, protectRepo } from './protect.mjs';
+import { sanitizeLine } from './text.mjs';
+
+export { sanitizeLine };
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_ID = 64;
@@ -23,34 +26,6 @@ function policyGuidance(/** @type {any} */ state) {
     return `If present, check the project's .devocd/decisions.md and matching policies from the company policy repo's index (\`${at}\`) before changing behaviour.`;
   }
   return "If present, check the project's .devocd/decisions.md and matching policies from this folder's .devocd/standards/index.md before changing behaviour.";
-}
-
-/**
- * Reduce untrusted text to one inert line: no comments, markers, links, backticks, angle
- * brackets, control characters or newlines. Capped at max characters with an ellipsis.
- * @param {unknown} input
- * @param {number} max
- * @param {boolean} [keepAt] keep an @ at the start of a token (used for paths); otherwise it is
- *   removed, so nothing can read as an @import
- */
-export function sanitizeLine(input, max, keepAt = false) {
-  let s = String(input ?? '');
-  for (let prev = ''; prev !== s;) {
-    prev = s;
-    s = s
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<!--[\s\S]*$/, ' ')
-      .replace(/devocd\s*:\s*(begin|end)/gi, ' ')
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-      .replace(/[`<>]/g, '')
-      .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/^[#>*+\-\s]+/, '');
-    if (!keepAt) s = s.replace(/(^|\s)@+/g, '$1').replace(/^\s+/, '');
-  }
-  const chars = Array.from(s);
-  return chars.length > max ? chars.slice(0, max - 1).join('').trimEnd() + '…' : s;
 }
 
 /** @param {string} id */
