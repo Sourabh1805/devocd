@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { assertSafeTarget, codedError, lstatOrNull, toPosix } from './fsutil.mjs';
+import { frontmatter } from './text.mjs';
 
 const BEGIN = '<!-- devocd:begin -->';
 const END = '<!-- devocd:end -->';
@@ -52,12 +53,12 @@ export function upsertBlock(existing, inner) {
   if (found) return existing.slice(0, found.beginIndex) + blockText + existing.slice(found.endIndex);
 
   const bom = existing.startsWith('\uFEFF') ? 1 : 0;
-  const fm = /^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(existing.slice(bom));
+  const fm = frontmatter(existing.slice(bom));
   let at = bom;
   let lead = '';
   if (fm) {
-    at = bom + fm[0].length;
-    if (!/\n$/.test(fm[0])) lead = eol;
+    at = bom + fm.raw.length;
+    if (!/\n$/.test(fm.raw)) lead = eol;
   }
   const before = existing.slice(0, at) + lead;
   const after = existing.slice(at);

@@ -6,18 +6,10 @@
 import { realpathSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { assertSafeTarget, codedError, lstatOrNull, isRegularFile, readTextOrNull, toPosix, walk } from './fsutil.mjs';
+import { sanitize } from './text.mjs';
 import { detectArtifacts } from './artifacts.mjs';
 
 const EXCLUDED = new Set(['.git', '.devocd', 'node_modules', 'vendor', 'dist', 'build', 'coverage', '.next', '.venv', 'venv', '__pycache__', '.terraform']);
-
-/** Printable, shell-inert text: credentials, quotes, backticks and expansion characters are removed. */
-function sanitize(/** @type {unknown} */ value) {
-  return String(value)
-    .replace(/\/\/[^@/\s]+@/, '//')
-    .replace(/[^\x20-\x7E]/g, '')
-    .replace(/["'`$\\;|&<>(){}]/g, '')
-    .trim().slice(0, 200);
-}
 
 /** @param {string} root @param {string} name */
 const read = (root, name) => readTextOrNull(join(root, name));

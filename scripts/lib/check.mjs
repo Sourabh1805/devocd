@@ -11,7 +11,7 @@ import { COMPLETION_STEPS } from './completion.mjs';
 import { parsePageMeta } from './pagemeta.mjs';
 import { readHookStats } from './hookstats.mjs';
 import { policyRepoProblem, policyRepoStatus, readPolicyIndex } from './policyrepo.mjs';
-import { globToRegExp } from './glob.mjs';
+import { globToRegExp, fencedLines, maskCode, frontmatter } from './text.mjs';
 
 /**
  * @typedef {{ rule: string, severity: 'error'|'warning'|'information', file: string, line?: number, message: string, hint: string, count?: number }} Issue
@@ -20,28 +20,7 @@ import { globToRegExp } from './glob.mjs';
 
 const STATE_HINT = 'Run /devocd:install (company) or /devocd:add-project (project) to create it.';
 
-/** @returns {boolean[]} per line: true when the line is part of a fenced code block (fence lines included) */
-export function fencedLines(/** @type {string} */ text) {
-  let fence = '';
-  return text.split('\n').map((line) => {
-    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-    if (fence) {
-      // A closing fence is only the same character, at least as long, then whitespace.
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && /^[ \t\r]*$/.test(m[2])) fence = '';
-      return true;
-    }
-    if (m) { fence = m[1]; return true; }
-    return false;
-  });
-}
-
-/** Blank out fenced code and inline code spans, keeping line count and length. */
-export function maskCode(/** @type {string} */ text) {
-  const fenced = fencedLines(text);
-  return text.split('\n').map((line, i) => (fenced[i]
-    ? line.replace(/[^\r]/g, ' ')
-    : line.replace(/(`+)[^`]*?\1/g, (s) => s.replace(/[^\r]/g, ' ')))).join('\n');
-}
+export { fencedLines, maskCode };
 
 /**
  * The prompt hook (`devocd-hooks.mjs`, `onPrompt`) only matches an index bullet written
@@ -153,8 +132,8 @@ export function stateProblem(s) {
 
 /** @param {string} text */
 function hasPathsFrontmatter(text) {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-  return !!m && /^paths\s*:/m.test(m[1]);
+  const fm = frontmatter(text);
+  return !!fm && /^paths\s*:/m.test(fm.body);
 }
 
 /**
@@ -559,7 +538,7 @@ export function checkTree(dir, opts = {}) {
     // A project or reference memory is a shared fact that belongs in .devocd/: it yields (personal ones keep theirs).
     for (const l of layers) {
       if (!l.file.startsWith('~memory/')) continue;
-      const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(l.text.replace(/^\W*(?=---)/, ''))?.[1] ?? '';
+      const fm = frontmatter(l.text.replace(/^\W*(?=---)/, ''))?.body ?? '';
       if (/^\s*type:\s*["']?(project|reference)\b/m.test(fm)) l.yields = true;
     }
     const parentText = readTextOrNull(parentAbs);

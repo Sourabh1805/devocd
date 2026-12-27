@@ -2,6 +2,9 @@
 // Format: see skills/add-project/references/knowledge-contract.md.
 
 import { fencedLines, linkTargets } from './check.mjs';
+import { realDate } from './text.mjs';
+
+export { realDate };
 
 /**
  * @typedef {{ path: string, start: number|null, end: number|null, sha256: string, date: string }} EvidenceItem
@@ -25,15 +28,6 @@ function unsafePath(/** @type {string} */ p) {
 /** @returns {boolean} true when a link target is not a plain relative path (parents may use "../") */
 function unsafeParent(/** @type {string} */ p) {
   return /^[a-z][a-z0-9+.-]*:/i.test(p) || p.startsWith('/') || p.includes('\\');
-}
-
-/** @returns {boolean} true for a real calendar date written YYYY-MM-DD */
-export function realDate(/** @type {string} */ d) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
-  if (!m) return false;
-  const [y, mo, da] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const t = new Date(Date.UTC(y, mo - 1, da));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === da;
 }
 
 function unwrap(/** @type {string} */ s) {

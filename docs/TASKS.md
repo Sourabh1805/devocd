@@ -221,10 +221,11 @@ sanitizers); two knowledge systems; listing budget 189/190.
 
 ### M1 — Clean code: one copy of everything
 
-- [ ] **T54 — Shared text toolkit.** `scripts/lib/text.mjs`: fence masking, frontmatter,
-  glob → RegExp (cached), real dates, sanitizing. Every copy in check, trace,
-  redundancy, block, deps, parent and artifacts is replaced; behaviour unchanged.
-  Replaces T29. **Needs:** none. **assignee:** —
+- [x] **T54 — Shared text toolkit.** `scripts/lib/text.mjs`: fence masking, frontmatter,
+  cached glob → RegExp, real dates, sanitizing. Every copy in check, trace, redundancy, block,
+  deps, parent and pagemeta (realDate) is replaced with behaviour unchanged; artifacts had no
+  copy. One table test per helper in `tests/unit/text.test.mjs`; existing tests pass unchanged.
+  Replaces T29. **Needs:** none. **assignee:** DeepSeek.
 - [x] **T55 — One directory walker.** `fsutil.walk(root, { skipDir, maxDepth, maxEntries,
   maxBytes, includeDirs })` centralizes recursive traversal; `walkFiles` is a thin
   wrapper. Compatibility options preserve caller ordering and skipped/error policies;
