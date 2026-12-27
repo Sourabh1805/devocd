@@ -168,8 +168,8 @@ With a shell, in Claude Code run `devocd trace . "<file or task words>"` from th
 the leaf page (other tools: `node .devocd/runtime/devocd.mjs trace . "..."`). Go up the parent chain
 only when the leaf does not answer. Use the company registry
 only to select a project or find applicable standards. Never preload all projects.
-For broader browsing, search current knowledge by task terms using `knowledge-search`, or request a
-known nested scope using `knowledge-scope`. Read only matching pages and follow
+For broader browsing, search current knowledge by task terms using `knowledge-search`. Read only
+matching pages and follow
 links when the task needs them. Do not load all Markdown, knowledge.json, HTML,
 coverage tables or evidence hashes into the model at startup.
 `knowledge-route` is optional browsing: it returns five metadata

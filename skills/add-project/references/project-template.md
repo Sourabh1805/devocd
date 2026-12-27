@@ -49,7 +49,7 @@ Write the `AGENTS.md` line only when preflight's `agentsMd` lists `AGENTS.md`. I
 
 ## PROJECT.md: the project index
 
-Aim for 300 estimated tokens; at most 80 lines and 700 estimated tokens. An agent reads it first, then opens only what its task needs. Include a short lookup instruction: search task terms with the plugin's `knowledge-search` helper when available, or follow relevant links; use `knowledge-scope` for a known nested module. Never require loading the full JSON/HTML graph. Shape:
+Aim for 300 estimated tokens; at most 80 lines and 700 estimated tokens. An agent reads it first, then opens only what its task needs. Include a short lookup instruction: search task terms with the plugin's `knowledge-search` helper when available, or follow relevant links. Never require loading the full JSON/HTML graph. Shape:
 
 ```markdown
 # <id>

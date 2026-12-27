@@ -192,3 +192,14 @@ test('T56: read-only skills grant only read-only commands, and every grant names
   }
 });
 
+test('T87: retired knowledge-scope is refused; route stays because skill references use it', () => {
+  assert.ok(!CLI_COMMANDS.some((c) => c.name === 'knowledge-scope'), 'not in the command table');
+  const gone = spawnSync(process.execPath, [script, 'knowledge-scope', '.', 'code'], { encoding: 'utf8' });
+  assert.equal(gone.status, 2);
+  assert.match(gone.stderr, /unknown command 'knowledge-scope'/);
+  assert.ok(CLI_COMMANDS.some((c) => c.name === 'knowledge-route'), 'knowledge-route stays');
+  const route = spawnSync(process.execPath, [script, 'knowledge-route'], { encoding: 'utf8' });
+  assert.equal(route.status, 2);
+  assert.doesNotMatch(route.stderr, /unknown command/);
+});
+

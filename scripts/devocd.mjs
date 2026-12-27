@@ -13,7 +13,7 @@ import { applyDraft, registerProject, writeParent } from './lib/parent.mjs';
 import { preflight } from './lib/preflight.mjs';
 import { splitTeam } from './lib/split.mjs';
 import { reviewDiff } from './lib/reviewdiff.mjs';
-import { buildKnowledge, scopeKnowledge, searchKnowledge, routeKnowledge, writeKnowledge } from './lib/knowledge.mjs';
+import { buildKnowledge, searchKnowledge, routeKnowledge, writeKnowledge } from './lib/knowledge.mjs';
 import { traceKnowledge, reviewContext } from './lib/trace.mjs';
 import { discoverProjects } from './lib/projects.mjs';
 import { detectCommands } from './lib/commands.mjs';
@@ -304,10 +304,6 @@ const HANDLERS = /** @type {Record<string, (args: string[]) => Result>} */ ({
   'link-projects': (args) => {
     if (args.length !== 1) throw new UsageError('link-projects needs exactly one project folder');
     return { code: 0, out: JSON.stringify(resolveProjectLinks(realDir(args[0])), null, 2) };
-  },
-  'knowledge-scope': (args) => {
-    if (args.length !== 2) throw new UsageError('knowledge-scope needs a folder and scope');
-    return { code: 0, out: JSON.stringify(scopeKnowledge(buildKnowledge(realDir(args[0])), args[1]), null, 2) };
   },
   'knowledge-inventory': (args) => {
     if (args.length !== 1) throw new UsageError('knowledge-inventory needs exactly one folder');
