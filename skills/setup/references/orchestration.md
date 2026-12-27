@@ -65,3 +65,21 @@ Valid company state: reuse it; skip question 2. A project already registered and
 unchanged (its `refresh-status` says current): report it as kept, don't re-run
 add-project unless the user selected it. Report completed, failed and skipped
 units separately.
+
+## Read-only permission rules (opt-in)
+
+After the projects exist, offer **once** (one question per project, never automatic) to add
+permission rules for the read-only helper commands to that project's
+`.claude/settings.local.json`. Show a preview first:
+
+1. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/devocd.mjs" settings "P" read-only-grants preview`
+   and show the returned rules to the user.
+2. Ask for an explicit yes. Declining changes nothing; never write the file on a preview or
+   "by default".
+3. Only after a clear yes run `settings "P" read-only-grants apply`. It writes one rule per
+   command marked read-only in the command table, names each command (no wildcard over
+   commands), keeps every other key and rule the user has, replaces DevOCD rules from an
+   earlier run (the plugin path changes on upgrade) and never duplicates rules.
+
+These rules are convenience grants for a person running the helper; the workflow's own
+approvals and the read-only reviews still apply.

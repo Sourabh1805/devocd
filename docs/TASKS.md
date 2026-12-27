@@ -468,9 +468,13 @@ number rather than on the architecture being attractive.
   filtered by path and environment; pr-review uses it. Golden queries as unit fixtures
   (expected pages, rules and decisions per task) keep retrieval quality from regressing.
   **Needs:** T22, T21, T44, T72. **assignee:** —
-- [ ] **T11b — (S) No prompts for read-only commands.** Setup offers one opt-in that adds
-  permission rules for the read-only subcommands to `.claude/settings.local.json`.
-  **Needs:** T11, T56. **assignee:** —
+- [x] **T11b — (S) No prompts for read-only commands.** `readOnlyGrants()` in `cli-table.mjs`
+  builds one named rule per readOnly command for the current plugin path (no wildcard over
+  commands); `settings <dir> read-only-grants preview|apply` previews without writing and, on
+  apply only, keeps other keys/rules, replaces DevOCD rules from older plugin paths and never
+  duplicates. Setup offers it once, opt-in only, preview first; a safeguard row requires the
+  opt-in/preview/clear-yes rule. **Needs:** T11, T56. **assignee:** DeepSeek.
+  PR [#125](https://github.com/Sourabh1805/devocd/pull/125).
 - [x] **T27 — (S) Stale cross-project links on rerun.** Revisit cross-project links on a
   rerun so a project onboarded before its dependency gets linked. **Needs:** none.
   **assignee:** — PR [#55](https://github.com/Sourabh1805/devocd/pull/55).

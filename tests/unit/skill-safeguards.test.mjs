@@ -25,6 +25,7 @@ const SAFEGUARDS = {
     { rule: 'handoff files need a scoped Write grant', file: 'SKILL.md', match: /Write\(\.devocd\/setup\/\*\*\)/ },
     { rule: 'setup has no delete tool, so the answers files stay', file: 'references/orchestration.md', match: /[Rr]emove `\.devocd\/setup\/answers\//, absent: true },
     { rule: 'the install handoff may carry policyRepo and setup never guesses one', file: 'references/orchestration.md', match: [/policyRepo/, /never guesses a clone path/] },
+    { rule: 'read-only permission rules are opt-in and previewed before writing', file: 'references/orchestration.md', match: [/opt-in/i, /preview/i, /only after a clear yes/i, /never automatic/i] },
   ],
   'company-policy': [
     { rule: 'connectors stay read-only: no create, update, delete or comment', file: 'references/sources.md', match: /read-only|read calls|never.*(create|update|delete|comment)/i },
