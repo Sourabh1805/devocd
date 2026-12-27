@@ -4,13 +4,9 @@ import { workspace } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { detectArtifacts } from '../../scripts/lib/artifacts.mjs';
 import { detectDependencies } from '../../scripts/lib/deps.mjs';
 import { makeTree } from '../helpers/tree.mjs';
-
-const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
 const ECR = '123456789012.dkr.ecr.us-east-1.amazonaws.com';
 const SECRET = 'npmSECRETtoken9f8e7d6c5b4a39281706';
 
@@ -164,16 +160,11 @@ test('the list is capped and says so', t => {
   assert.equal(r.truncated, true);
 });
 
-test('detect-dependencies includes the artifacts, and the CLI prints them', t => {
+test('detect-dependencies includes the artifacts', t => {
   const root = fixture(t, TREE);
   const deps = detectDependencies(root);
   assert.deepEqual(deps.artifacts, detectArtifacts(root).artifacts);
   assert.equal(deps.artifactsTruncated, false);
-  const run = spawnSync(process.execPath, [cli, 'detect-dependencies', root], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-  const printed = JSON.parse(run.stdout);
-  assert.ok(printed.artifacts.some((/** @type {{ref: string}} */ a) => a.ref === 'redis:7'));
-  assert.ok(!run.stdout.includes(SECRET));
 });
 
 test('aws s3 flags that take a value do not shift source and destination', t => {

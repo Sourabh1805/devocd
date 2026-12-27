@@ -1,8 +1,6 @@
 import { workspace } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { detectCommands } from '../../scripts/lib/commands.mjs';
 import { makeTree } from '../helpers/tree.mjs';
 
@@ -78,12 +76,8 @@ test('detects test and lint commands from pyproject.toml, tox.ini, pytest.ini an
   assert.ok(r.suggestedForApproval.includes('tox -e lint') && r.suggestedForApproval.includes('ruff check .'));
 });
 
-test('empty folder yields empty results and the CLI wiring matches the library', t => {
+test('empty folder yields empty results', t => {
   const root = tmp(t);
   makeTree(root, { 'README.md': 'nothing here' });
   assert.deepEqual(detectCommands(root), { detected: [], suggestedForApproval: [] });
-  const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
-  const run = spawnSync(process.execPath, [cli, 'detect-commands', root, '--json'], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(JSON.parse(run.stdout), { detected: [], suggestedForApproval: [] });
 });

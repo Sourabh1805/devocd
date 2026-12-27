@@ -373,9 +373,11 @@ only after an equivalent behavioural check exists and fails without the safeguar
 - [x] **T107 — (S) CI runs once per PR.** `push` runs only on `main`; PR branches are
   tested by `pull_request` alone, so each job no longer runs twice. **Needs:** none.
   **assignee:** — PR [#85](https://github.com/Sourabh1805/devocd/pull/85).
-- [ ] **T89 — (S) Remove duplicate CLI tests.** Where a library test covers the
-  behaviour, the CLI test keeps only argument parsing and exit codes, in one table.
-  **Needs:** T56, T63. **assignee:** —
+- [x] **T89 — (S) Remove duplicate CLI tests.** CLI tests now keep only argument parsing and exit
+  codes in one table in `tests/unit/bin.test.mjs` (one row per command in `cli-table.mjs`, plus
+  an exit-code table: usage 2, refusal 1, environment 3); duplicated behaviour tests were removed
+  or reduced to their library assertions (list in PR #124). **Needs:** T56, T63.
+  **assignee:** DeepSeek. PR [#124](https://github.com/Sourabh1805/devocd/pull/124).
 - [x] **T92 — (S) De-duplicate task numbers.** The 13 IDs listed twice keep their Road to
   v1 entry, with the Earlier-stages detail merged into it and each removed entry left as a
   pointer; no task text or status lost. **Needs:** none. **assignee:** —

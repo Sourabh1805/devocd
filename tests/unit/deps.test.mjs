@@ -1,9 +1,7 @@
 import { workspace } from '../helpers/workspace.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { detectDependencies } from '../../scripts/lib/deps.mjs';
 import { makeTree } from '../helpers/tree.mjs';
@@ -68,17 +66,13 @@ test('the same dependency declared in two manifests is still reported once', t =
   assert.equal(detectDependencies(root).dependencies.filter(d => d.name === 'shared').length, 1);
 });
 
-test('hostile manifest values are sanitized text and the CLI matches the library', t => {
+test('hostile manifest values are sanitized text', t => {
   const root = fixture(t, {
     'package.json': JSON.stringify({ dependencies: { evil: 'git+https://x.example/a.git#$(touch pwned)`whoami`' } }),
   });
   const r = detectDependencies(root);
   const text = JSON.stringify(r);
   assert.ok(!text.includes('$(') && !text.includes('`'), text);
-  const cli = fileURLToPath(new URL('../../scripts/devocd.mjs', import.meta.url));
-  const run = spawnSync(process.execPath, [cli, 'detect-dependencies', root, '--json'], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-  assert.deepEqual(JSON.parse(run.stdout), r);
 });
 
 test('an empty project has no dependencies', t => {

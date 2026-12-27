@@ -12,6 +12,7 @@ const bin = join(here, '..', '..', 'bin', 'devocd');
 const cmd = join(here, '..', '..', 'bin', 'devocd.cmd');
 const script = join(here, '..', '..', 'scripts', 'devocd.mjs');
 import { COMMANDS as CLI_COMMANDS } from '../../scripts/lib/cli-table.mjs';
+import { main } from '../../scripts/devocd.mjs';
 
 /** @param {import('node:test').TestContext} t */
 function tmp(t) {
@@ -27,18 +28,10 @@ test('launcher files exist as regular files', () => {
   assert.ok(statSync(cmd).isFile());
 });
 
-test('detect-commands on a README-only folder returns empty lists', t => {
-  const root = tmp(t);
-  writeFileSync(join(root, 'README.md'), '# x\n');
-  const r = run(bin, ['detect-commands', root, '--json']);
-  assert.equal(r.status, 0);
-  assert.deepEqual(JSON.parse(r.stdout), { detected: [], suggestedForApproval: [] });
-});
-
 test('output and exit status match the script, including unknown commands', t => {
   const root = tmp(t);
   writeFileSync(join(root, 'README.md'), '# x\n');
-  for (const args of [['detect-commands', root, '--json'], ['no-such-command']]) {
+  for (const args of [['no-such-command']]) {
     const a = run(bin, args);
     const b = run(script, args);
     assert.equal(a.status, b.status);
@@ -57,14 +50,6 @@ test('output and exit status match the script, including unknown commands', t =>
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /^error: project path 'repos\/missing' does not exist under .+$/m);
   assert.doesNotMatch(missing.stderr, /\n\s+at .+:\d+:\d+/);
-});
-
-test('works from a different working directory', t => {
-  const root = tmp(t);
-  writeFileSync(join(root, 'README.md'), '# x\n');
-  const r = run(bin, ['detect-commands', root, '--json'], { cwd: root });
-  assert.equal(r.status, 0);
-  assert.deepEqual(JSON.parse(r.stdout), { detected: [], suggestedForApproval: [] });
 });
 
 test('shebang and cmd shim content', () => {
@@ -201,5 +186,77 @@ test('T87: retired knowledge-scope is refused; route stays because skill referen
   const route = spawnSync(process.execPath, [script, 'knowledge-route'], { encoding: 'utf8' });
   assert.equal(route.status, 2);
   assert.doesNotMatch(route.stderr, /unknown command/);
+});
+
+// --- T89: one argument-parsing table for every CLI command; behaviour lives in library tests ---
+
+/** One row per command in cli-table.mjs: argument shapes that must be rejected as usage (exit 2)
+ * before any file is touched. Behaviour is covered by the library tests named in each test. */
+const ARG_CASES = {
+  'claims-check': [[], ['a', 'b']],
+  'context-publish': [[], ['a', 'b']],
+  'context-resolve': [[], ['a', 'b', 'c', 'd']],
+  'context-impact': [[], ['a', 'b']],
+  'context-refresh': [[], ['a', 'b', 'c']],
+  'context-agent': [[], ['a', 'b']],
+  integrate: [[], ['a'], ['a', 'b', 'c', 'd']],
+  'knowledge-route': [[], ['a'], ['a', 'q', 'x']],
+  'refresh-status': [[], ['a', 'b']],
+  'refresh-plan': [[], ['a', 'b']],
+  'refresh-complete': [[], ['a', 'b']],
+  'refresh-baseline': [[], ['a', 'bad-fingerprint']],
+  'discover-projects': [[], ['a', 'b']],
+  'clean-draft': [[], ['a', 'b']],
+  'capture-check': [[], ['a']],
+  'detect-commands': [[], ['a', 'b']],
+  'detect-dependencies': [[], ['a', 'b']],
+  'link-projects': [[], ['a', 'b']],
+  trace: [[], ['a'], ['a', ' ']],
+  'hook-stats': [[], ['a', 'b']],
+  'review-context': [[], ['a'], ['a', ' ']],
+  'knowledge-inventory': [[], ['a', 'b']],
+  knowledge: [[], ['a', 'b']],
+  'knowledge-search': [[], ['a'], ['a', ' ']],
+  check: [[], ['a', 'b']],
+  'write-block': [[], ['a']],
+  protect: [[], ['a', 'b']],
+  backup: [[], ['a', 'b']],
+  restore: [[], ['a', 'b', 'c', 'd']],
+  settings: [[], ['a', 'op', 'v', 'x']],
+  'render-parent': [[], ['a', 'b', 'c']],
+  register: [[], ['a', 'b']],
+  'split-team': [[], ['a', 'b', 'c']],
+  'review-diff': [[]],
+  preflight: [[], ['a'], ['a', '--nope']],
+};
+
+test('T89: one argument-parsing row per CLI command exits 2 before touching files', t => {
+  assert.deepEqual(Object.keys(ARG_CASES).sort(), CLI_COMMANDS.map((c) => c.name).sort(), 'one row per command in cli-table.mjs');
+  let stderr = '';
+  t.mock.method(console, 'error', (/** @type {string} */ line) => { stderr += `${line}\n`; });
+  for (const [cmd, rows] of Object.entries(ARG_CASES)) {
+    for (const args of rows) {
+      stderr = '';
+      assert.equal(main([cmd, ...args]), 2, `${cmd} ${args.join(' ')}: ${stderr}`);
+      assert.match(stderr, /^error: /m, `${cmd} ${args.join(' ')}`);
+      assert.doesNotMatch(stderr, /unknown command/, `${cmd} is a real command`);
+    }
+  }
+});
+
+test('T89: CLI exit codes are one table: usage 2, refusal 1, environment 3', t => {
+  const root = tmp(t);
+  const rows = [
+    { label: 'unknown command', args: ['no-such-command'], status: 2 },
+    { label: 'usage', args: ['check'], status: 2 },
+    { label: 'refusal', args: ['capture-check', root, 'D-9999'], status: 1 },
+    { label: 'environment', args: ['check', join(root, 'missing')], status: 3 },
+  ];
+  for (const row of rows) {
+    const r = run(script, row.args);
+    assert.equal(r.status, row.status, row.label);
+    assert.match(r.stderr, /^error: /m, row.label);
+    assert.doesNotMatch(r.stderr, /\n\s+at .+:\d+:\d+/, `${row.label}: no stack trace`);
+  }
 });
 

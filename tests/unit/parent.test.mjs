@@ -211,20 +211,6 @@ test('company folder outside git uses CLAUDE.md', () => {
   assert.equal(renderParent(dir).file, 'CLAUDE.md');
 });
 
-test('CLI register writes state and parent; wrong arg count is a usage error', () => {
-  const dir = tmp();
-  writeState(dir);
-  mkdirSync(join(dir, 'repos', 'api'), { recursive: true });
-  const ok = spawnSync(process.execPath, [cli, 'register', dir, 'api', 'repos/api', 'The API'], { encoding: 'utf8' });
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.ok(!ok.stdout.includes('\\'));
-  assert.ok(readFileSync(join(dir, 'CLAUDE.md'), 'utf8').includes('- api: The API — repos/api/.devocd/PROJECT.md'));
-  assert.equal(spawnSync(process.execPath, [cli, 'register', dir, 'api'], { encoding: 'utf8' }).status, 2);
-  const out = spawnSync(process.execPath, [cli, 'register', dir, 'x', '../up', 'd'], { encoding: 'utf8' });
-  assert.equal(out.status, 1);
-  assert.match(out.stderr, /^error: /m);
-});
-
 // T15: the always-on text stays tiny; routing lives in rule notes, trace and hooks.
 test('parent guidance renders as 3 lines under 90 tokens', () => {
   const dir = tmp();
