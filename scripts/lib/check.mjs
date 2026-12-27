@@ -22,8 +22,6 @@ const STATE_HINT = 'Run /devocd:install (company) or /devocd:add-project (projec
 
 export { fencedLines, maskCode };
 
-/** @returns {boolean[]} per line: true when the line is part of a fenced code block (fence lines included) */
-
 /**
  * The prompt hook (`devocd-hooks.mjs`, `onPrompt`) only matches an index bullet written
  * `- <task words>: [title](file.md)`. A standards link without those trigger words never

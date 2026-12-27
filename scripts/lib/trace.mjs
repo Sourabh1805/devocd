@@ -51,11 +51,7 @@ export function scopeMatch(/** @type {string} */ pattern, /** @type {string} */ 
   const p = pattern.replace(/^\.\//, '').replace(/\/+$/, '');
   if (!p) return -1;
   if (!GLOB_CHARS.test(p)) return path === p || path.startsWith(`${p}/`) ? p.length : -1;
-  /** @type {RegExp|null} */
-  let re = null;
-  try { re = globToRegExp(p); } catch { re = null; }
-  if (!re) return -1;
-  return re.test(path) ? p.search(GLOB_CHARS) : -1;
+  return globToRegExp(p).test(path) ? p.search(GLOB_CHARS) : -1;
 }
 
 /** Path lookups per inventory, built once however many pages are checked against it. */

@@ -1,7 +1,7 @@
 // T29: one glob dialect for trace (case-sensitive) and check (case-insensitive on Windows).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { globToRegExp } from '../../scripts/lib/glob.mjs';
+import { globToRegExp } from '../../scripts/lib/text.mjs';
 
 const CASES = [
   // `*` stays in one folder.

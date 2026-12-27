@@ -1,5 +1,5 @@
-// T54: the shared text toolkit used by check, trace, redundancy, block, deps, parent, pagemeta
-// and the CLI table: fence masking, leading frontmatter, cached glob to RegExp translation,
+// T54: the shared text toolkit used by check, trace, redundancy, block, deps, parent and
+// pagemeta: fence masking, leading frontmatter, cached glob to RegExp translation,
 // real calendar dates, and the two sanitizers (shell-inert values; markdown-safe lines).
 
 /** @type {Map<string, RegExp>} */
