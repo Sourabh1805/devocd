@@ -12,6 +12,7 @@ const bin = join(here, '..', '..', 'bin', 'devocd');
 const cmd = join(here, '..', '..', 'bin', 'devocd.cmd');
 const script = join(here, '..', '..', 'scripts', 'devocd.mjs');
 import { COMMANDS as CLI_COMMANDS } from '../../scripts/lib/cli-table.mjs';
+import { main } from '../../scripts/devocd.mjs';
 
 /** @param {import('node:test').TestContext} t */
 function tmp(t) {
@@ -229,14 +230,16 @@ const ARG_CASES = {
   preflight: [[], ['a'], ['a', '--nope']],
 };
 
-test('T89: one argument-parsing row per CLI command exits 2 before touching files', () => {
+test('T89: one argument-parsing row per CLI command exits 2 before touching files', t => {
   assert.deepEqual(Object.keys(ARG_CASES).sort(), CLI_COMMANDS.map((c) => c.name).sort(), 'one row per command in cli-table.mjs');
+  let stderr = '';
+  t.mock.method(console, 'error', (/** @type {string} */ line) => { stderr += `${line}\n`; });
   for (const [cmd, rows] of Object.entries(ARG_CASES)) {
     for (const args of rows) {
-      const r = run(script, [cmd, ...args]);
-      assert.equal(r.status, 2, `${cmd} ${args.join(' ')}: ${r.stderr}`);
-      assert.match(r.stderr, /^error: /m, `${cmd} ${args.join(' ')}`);
-      assert.doesNotMatch(r.stderr, /unknown command/, `${cmd} is a real command`);
+      stderr = '';
+      assert.equal(main([cmd, ...args]), 2, `${cmd} ${args.join(' ')}: ${stderr}`);
+      assert.match(stderr, /^error: /m, `${cmd} ${args.join(' ')}`);
+      assert.doesNotMatch(stderr, /unknown command/, `${cmd} is a real command`);
     }
   }
 });
